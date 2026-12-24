@@ -1,9 +1,16 @@
 /* ==========================================================
    技術記事のためのデザインシステム
 
-   生成り紙 + インクブラック + 琥珀のアクセント。
-   目次レール・節番号・コードラベルはモノスペースで統一し、
-   本文は日本語の可読性を優先した字送りにしてある。
+   生成り紙にインクブラック。構造は、色・罫・箱ではなく、
+   字の大きさ・太さ・余白・位置で見せる。決まりは次の 5 つ。
+
+     - 色は墨と灰だけ。琥珀色は「押せる・今ここ」を示す所にだけ使う
+       （リンクの下線、ホバー、フォーカス）。
+     - 罫は表の横罫 3 本と、原稿に書いた区切り線（hr）だけ。箱と地色は
+       コードにだけ使う。
+     - 等幅はコードにだけ使う。ラベルや番号は本文と同じゴシック。
+     - 明朝は表題と章見出しだけ。段の違いは大きさと太さと、上に取る空きで付ける。
+     - 縦の余白は本文 1 行ぶん（--line）の倍数で取る。
 
    構成:
      1. トークン（色・字の大きさ）
@@ -22,99 +29,92 @@
 
 :root {
   --paper:      #F7F6F1;
-  --surface:    #FFFFFF;
-  --surface-2:  #F1EFE7;
   --ink:        #16191D;
   --ink-soft:   #3D423F;
   --muted:      #6E6C63;
   --rule:       #DFDBCF;
-  --rule-soft:  #EAE7DD;
   --accent:     #A2701A;
   --accent-ink: #7C540F;
   --mark:       rgba(214, 158, 30, .30);
-  --steel:      #33608E;
-  --code-bg:    #15181C;
-  --code-ink:   #DDE2E4;
-  --code-dim:   #7F8C93;
+  /* コードブロックの地。紙よりわずかに沈めるだけ */
+  --code-bg:    #EFEDE5;
 
-  /* 字の大きさ。基準を 17px 相当に上げ、広い画面では 18px まで伸ばす。
-     全段が同じ比で動くので、本文だけ大きくなって崩れることがない。 */
-  --step--1: clamp(.875rem,  .845rem + .13vw, .9375rem);
-  --step-0:  clamp(1.0625rem, 1.02rem + .2vw, 1.125rem);
-  --step-1:  clamp(1.25rem,  1.19rem + .26vw, 1.3125rem);
-  --step-2:  clamp(1.5rem,   1.4rem  + .44vw, 1.6875rem);
-  --step-3:  clamp(2rem,     1.83rem + .74vw, 2.375rem);
-  --step-4:  clamp(2.5rem,   2.13rem + 1.6vw, 3.25rem);
+  /* 字の大きさ。本文は 17px に固定する。--measure (38rem) におよそ 36 字入る。
+     18px では大きすぎ、16px では少し見づらかったので、そのあいだに置いてある。
+     節見出しは本文より一段だけ大きくして太さで立て、
+     章見出しと表題は狭い画面でだけ少し縮める。 */
+  --step--1: .9375rem;                                     /* 15px 注・表・ラベル */
+  --step-0:  1.0625rem;                                    /* 17px 本文 */
+  --step-1:  1.125rem;                                     /* 18px リード文・一覧の題名 */
+  --step-2:  1.1875rem;                                    /* 19px 節見出し */
+  --step-3:  clamp(1.4375rem, 1.33rem + .5vw, 1.625rem);   /* 23〜26px 章見出し */
+  --step-4:  clamp(1.625rem,  1.45rem + .8vw, 2rem);       /* 26〜32px 表題 */
+  /* サイト名だけは見出しの段とは別に決める */
+  --site-title-size: clamp(1.5rem, 1.4rem + .44vw, 1.6875rem);
 
-  /* 行長。日本語でおよそ 38 字/行になる幅 */
+  /* 本文 1 行ぶんの高さ（本文の大きさ × 行送り 1.85）。縦の余白はこの倍数で取る */
+  --line: calc(var(--step-0) * 1.85);
+
+  /* 行長。本文 17px でおよそ 36 字/行になる幅 */
   --measure: 38rem;
 
-  /* 琥珀色のラベル類（eyebrow・節番号・式番号・注記の見出しなど）の大きさ。
-     --label-scale を上げると、これらだけがまとめて大きくなる。
-     本文の大きさは --step-0 側で別に決まるので、互いに干渉しない。 */
-  --label-scale: 1.15;
-  --label-lg: calc(.875rem  * var(--label-scale));  /* eyebrow・メタ情報・式番号 */
-  --label-sm: calc(.6875rem * var(--label-scale));  /* 注記の小見出し */
+  /* 小さなラベル（式番号・狭い画面の目次・フッタのナビなど）の大きさ。
+     --label-scale を上げると、これらだけがまとめて大きくなる。 */
+  --label-scale: 1;
+  --label-lg: calc(.875rem * var(--label-scale));
 
   /* 数式の大きさ（本文に対する倍率）。
-     インラインは行送りへの影響があるので控えめ、表示数式は大きめ。 */
+     インラインは行送りへの影響があるので控えめ、表示数式は少し大きめ。 */
   --math-inline:  1.1em;
-  --math-display: 1.5em;
-
-  /* 章番号・節番号は、それぞれの見出しと同じ大きさにしてある。
-     小さく従属させたいときは var(--label-lg) に戻す。 */
-  --chapter-num-size: var(--step-3);
-  --section-num-size: var(--step-2);
+  --math-display: 1.25em;
 
   /* 3 カラムの寸法。
      13.5 + 3.5 + 40 + 3.5 + 12.5 = 73rem、左右の余白 2.5rem ずつで 78rem。
-     .shell の max-width と 3 カラムの分岐点はこの合計に合わせてある。 */
+     .shell の max-width と 3 カラムの分岐点はこの合計に合わせてある。
+     見出しの番号は --col-gap の中に出すので、狭めるときは 5. の規則も見ること。 */
   --rail-w:   13.5rem;
   --main-w:   40rem;
   --note-w:   12.5rem;
   --col-gap:  3.5rem;
 
-  --sans: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
-  /* 記事タイトルと章見出しだけに使う明朝。IBM Plex には和文明朝が無いため、
-     ここだけ別ファミリーを足して明朝×ゴシックの対比を作る。 */
+  /* 本文のゴシックと、表題・章見出しの明朝は、同じ Zen のファミリーでそろえる。 */
+  --sans: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  /* 等幅に和文は無い。コード中の日本語が既定の書体に落ちないよう、本文のゴシックを次に置く */
+  --mono: "IBM Plex Mono", "Zen Kaku Gothic New", ui-monospace, "SFMono-Regular", monospace;
+  /* 記事タイトルと章見出しだけに使う明朝 */
   --serif: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+
+  /* 太さ。本文は 500（400 では細くて少し見づらかった）。強調・節見出し・ラベルは 700。
+     Zen Kaku Gothic New に 600 は無いので、ゴシックの太字は 700 と書く。
+     明朝（表題・章見出し・サイト名）だけは 600 のまま。 */
+  --w-body: 500;
+  --w-bold: 700;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --paper:      #14161A;
-    --surface:    #1A1D22;
-    --surface-2:  #21252B;
     --ink:        #E9E5DB;
     --ink-soft:   #C6C2B7;
     --muted:      #97938A;
     --rule:       #2E333B;
-    --rule-soft:  #23272E;
     --accent:     #E0A83E;
     --accent-ink: #EFC372;
     --mark:       rgba(224, 168, 62, .22);
-    --steel:      #86AEDA;
-    --code-bg:    #0F1216;
-    --code-dim:   #6F7B82;
+    --code-bg:    #1B1E23;
   }
 }
 
 :root[data-theme="dark"] {
   --paper:      #14161A;
-  --surface:    #1A1D22;
-  --surface-2:  #21252B;
   --ink:        #E9E5DB;
   --ink-soft:   #C6C2B7;
   --muted:      #97938A;
   --rule:       #2E333B;
-  --rule-soft:  #23272E;
   --accent:     #E0A83E;
   --accent-ink: #EFC372;
   --mark:       rgba(224, 168, 62, .22);
-  --steel:      #86AEDA;
-  --code-bg:    #0F1216;
-  --code-dim:   #6F7B82;
+  --code-bg:    #1B1E23;
 }
 
 /* ---------- 2. 骨格 ---------- */
@@ -127,8 +127,12 @@ body {
   color: var(--ink);
   font-family: var(--sans);
   font-size: var(--step-0);
+  font-weight: var(--w-body);
   line-height: 1.85;
   -webkit-font-smoothing: antialiased;
+  /* 禁則を厳しめにし、行頭の括弧の空きを詰める（対応ブラウザのみ） */
+  line-break: strict;
+  text-spacing-trim: trim-start;
 }
 
 .shell {
@@ -175,10 +179,9 @@ main {
     align-self: start;
     max-height: 100vh;
     overflow-y: auto;
-    padding: 4.5rem 0 3rem;
-    font-family: var(--mono);
+    padding: 3rem 0 3rem;
     font-size: .8125rem;
-    line-height: 1.65;
+    line-height: 1.7;
   }
   .rail ol {
     list-style: none;
@@ -188,10 +191,11 @@ main {
     flex-direction: column;
     gap: .3rem;
   }
+  /* 章と節は色ではなく太さで分ける。色は「読んでいる場所」にだけ使う */
   .rail .rail-part {
     margin-top: 1.1rem;
-    color: var(--accent);
-    letter-spacing: .06em;
+    font-weight: var(--w-bold);
+    letter-spacing: .02em;
   }
   .rail .rail-part:first-child { margin-top: 0; }
   .rail a {
@@ -202,26 +206,61 @@ main {
   }
   .rail a:hover,
   .rail a:focus-visible { color: var(--ink); }
+  /* 読んでいる節。Post.astro のスクリプトが aria-current を付け替える */
   .rail a[aria-current="true"] { color: var(--ink); }
   /* 目次の番号。本文の見出しと同じ番号が付く */
-  .rail .rail-num { margin-right: .5em; }
-  .rail .rail-part .rail-num { color: var(--accent); }
-  .rail a:hover .rail-num { color: var(--ink); }
+  .rail .rail-num {
+    margin-right: .5em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 狭い画面の目次。レールが出ない幅でだけ、表題部の下に折りたたんで置く */
+.toc-inline {
+  font-size: var(--label-lg);
+  line-height: 1.65;
+}
+.toc-inline summary {
+  padding: .8rem 0;
+  color: var(--muted);
+  letter-spacing: .08em;
+  cursor: pointer;
+}
+.toc-inline ol {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 1rem;
+}
+.toc-inline a {
+  display: block;
+  padding: .3rem 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+.toc-inline .rail-part {
+  margin-top: .5rem;
+  font-weight: var(--w-bold);
+}
+.toc-inline .rail-num {
+  margin-right: .5em;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 62rem) {
+  .toc-inline { display: none; }
 }
 
 /* ---------- 4. 表題部 ---------- */
 
+/* 罫は引かず、下の余白で本文と分ける */
 .masthead {
-  padding: 5rem 0 3rem;
-  border-bottom: 1px solid var(--rule);
+  padding: 3.5rem 0 var(--line);
 }
 .eyebrow {
-  font-family: var(--mono);
-  font-size: var(--label-lg);
-  letter-spacing: .14em;
+  font-size: var(--step--1);
+  letter-spacing: .08em;
   text-transform: uppercase;
-  color: var(--accent);
-  margin: 0 0 1.25rem;
+  color: var(--muted);
+  margin: 0 0 .75rem;
 }
 /* 記事詳細の eyebrow はジャンルへのリンクにもなる。色はそのまま、
    下線だけでリンクだとわかるようにする。 */
@@ -236,110 +275,141 @@ main {
 h1 {
   font-family: var(--serif);
   font-size: var(--step-4);
-  line-height: 1.18;
+  line-height: 1.35;
   font-weight: 600;
-  letter-spacing: -.01em;
+  letter-spacing: .01em;
+  font-feature-settings: "palt";
   margin: 0 0 1.25rem;
   text-wrap: balance;
 }
 .standfirst {
   font-size: var(--step-1);
-  line-height: 1.75;
+  line-height: 1.85;
   color: var(--ink-soft);
-  margin: 0 0 2rem;
+  margin: 0 0 var(--line);
   max-width: var(--measure);
 }
 .facts {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem 1.75rem;
-  font-family: var(--mono);
-  font-size: var(--label-lg);
+  font-size: var(--step--1);
   color: var(--muted);
   margin: 0;
 }
 .facts div { display: flex; gap: .5rem; }
-.facts dt { color: var(--accent); }
+.facts dt { color: var(--ink-soft); font-weight: var(--w-bold); }
 .facts dd { margin: 0; }
 
 /* ---------- 5. 見出し・本文 ---------- */
 
+/* 見出しは罫も色も使わず、字の大きさ・太さと、上に取る空きの量で段を付ける。
+   章は明朝で大きく、節は本文より一段だけ大きいゴシックの太字、項は本文と同じ大きさの太字。 */
 .prose > h2 {
   font-family: var(--serif);
   font-size: var(--step-3);
   font-weight: 600;
   letter-spacing: -.005em;
-  line-height: 1.25;
-  margin: 5.5rem 0 2.5rem;
-  padding-bottom: .75rem;
-  border-bottom: 2px solid var(--ink);
-  display: flex;
-  align-items: baseline;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-.prose > h2 .n {
-  font-family: var(--mono);
-  font-size: var(--chapter-num-size);
-  font-weight: 600;
-  /* 大きい字では字間を詰める。小さいラベルの .1em のままだと緩む */
-  letter-spacing: .01em;
-  color: var(--accent);
-  white-space: nowrap;
-}
-
-.prose > h3 {
-  font-size: var(--step-2);
-  font-weight: 600;
   line-height: 1.4;
-  letter-spacing: -.01em;
-  margin: 3.25rem 0 1rem;
+  margin: calc(var(--line) * 3) 0 var(--line);
   /* 番号と見出しを 1 行に並べる。折り返しても番号は先頭に残る */
   display: flex;
   align-items: baseline;
   gap: .75rem;
   flex-wrap: wrap;
 }
-.prose > h3 .n {
-  font-family: var(--mono);
-  font-size: var(--section-num-size);
-  font-weight: 500;
-  color: var(--accent);
-  letter-spacing: .01em;
-  white-space: nowrap;
-}
 
-.prose h4 {
-  font-size: var(--step-0);
-  font-weight: 600;
-  margin: 2rem 0 .5rem;
+.prose > h3 {
+  font-size: var(--step-2);
+  font-weight: var(--w-bold);
+  line-height: 1.5;
+  margin: calc(var(--line) * 1.75) 0 calc(var(--line) * .5);
   display: flex;
   align-items: baseline;
   gap: .6rem;
   flex-wrap: wrap;
 }
+/* 章見出しの直後の節は、章の下の空きだけで足りる */
+.prose > h2 + h3 { margin-top: var(--line); }
+
+.prose h4 {
+  font-size: var(--step-0);
+  font-weight: var(--w-bold);
+  margin: var(--line) 0 calc(var(--line) * .25);
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+  flex-wrap: wrap;
+}
+
+/* 章・節・項の番号。見出しと同じ書体・同じ大きさのまま、細く薄くするだけ */
+.prose > h2 .n,
+.prose > h3 .n,
 .prose h4 .n {
-  font-family: var(--mono);
-  font-weight: 500;
-  color: var(--accent);
-  letter-spacing: .01em;
+  font-weight: 400;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* 目次レールが出る幅では、番号を左の余白へ出して、見出しの文字を本文の左端に揃える。
+   番号の箱は右寄せで、見出しとの間が .75rem。箱と間を合わせて --col-gap と同じ幅なので、
+   レールとの間にちょうど収まる。長いラベル（4 字以上）はレール側へはみ出す。 */
+@media (min-width: 62rem) {
+  .prose > h2,
+  .prose > h3,
+  .prose h4 {
+    flex-wrap: nowrap;
+    gap: .75rem;
+  }
+  .prose > h2 .n,
+  .prose > h3 .n,
+  .prose h4 .n {
+    flex: none;
+    display: flex;
+    justify-content: flex-end;
+    width: calc(var(--col-gap) - .75rem);
+    margin-left: calc(-1 * var(--col-gap));
+  }
 }
 
 .prose p,
 .prose ul,
-.prose ol { max-width: var(--measure); }
-.prose p { margin: 0 0 1.15rem; }
-.prose ul,
-.prose ol { margin: 0 0 1.15rem; padding-left: 1.35rem; }
-.prose li { margin-bottom: .4rem; }
-.prose li::marker { color: var(--accent); }
-
-a {
-  color: var(--steel);
-  text-decoration-thickness: 1px;
-  text-underline-offset: .2em;
+.prose ol {
+  max-width: var(--measure);
+  margin: 0 0 calc(var(--line) * .5);
 }
+.prose ul,
+.prose ol { padding-left: 1.35rem; }
+.prose li { margin-bottom: .4rem; }
+.prose li::marker { color: var(--muted); }
+
+/* 本文は両端を揃えた箱組み */
+.prose p { text-align: justify; }
+/* 1 行が 20 字ほどの狭い画面では、欧文混じりの行で字間が開きすぎるので左揃えに戻す */
+@media (max-width: 40rem) {
+  .prose p { text-align: start; }
+}
+/* 段落の最後の行に 1〜2 字だけ残るのを避ける（対応ブラウザのみ） */
+.prose p,
+.prose li,
+.sidenote { text-wrap: pretty; }
+/* 見出しとリード文は、単語の途中ではなく文節の切れ目で折り返す（対応ブラウザのみ） */
+h1,
+.prose > h2,
+.prose > h3,
+.prose h4,
+.standfirst,
+.index-list > li > a { word-break: auto-phrase; }
+
+/* リンクは文字色のまま、下線だけ琥珀色。ホバーで文字も琥珀色になる */
+a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .25em;
+}
+a:hover { color: var(--accent-ink); }
 a:focus-visible,
 .rail a:focus-visible,
 .sn-ref:focus-visible {
@@ -348,39 +418,48 @@ a:focus-visible,
   border-radius: 2px;
 }
 
-strong { font-weight: 600; }
-/* em は斜体ではなくハイライト。日本語に斜体が無いため */
+strong { font-weight: var(--w-bold); }
+/* em は斜体ではなく圏点。日本語に斜体が無いため。
+   長い句に打つと点が並んで重くなるので、短い語に使う。 */
 .prose em {
   font-style: normal;
-  background: var(--mark);
-  padding: 0 .15em;
+  -webkit-text-emphasis: filled dot;
+  text-emphasis: filled dot;
+  text-emphasis-position: over right;
 }
 
+/* インラインコード。枠線は付けず、ごく薄い下地だけにする。
+   等幅だけだと、1 文字のコードや日本語を含むコードが本文と見分けにくいため。
+   下地は文字色を薄く重ねて作るので、明暗どちらでも同じ濃さで見える。 */
 .prose :not(pre) > code {
   font-family: var(--mono);
   font-size: .875em;
-  background: var(--surface-2);
-  border: 1px solid var(--rule-soft);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   border-radius: 3px;
-  padding: .1em .35em;
-  word-break: break-word;
+  padding: .12em .35em;
+  /* 短いコードは途中で折らず、丸ごと次の行へ送る。1 行に収まらない長さのときだけ折る。
+     折れたときは、行ごとに閉じた箱にする。 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .prose hr {
   border: 0;
   border-top: 1px solid var(--rule);
-  margin: 3.5rem 0;
+  margin: calc(var(--line) * 2) 0;
   max-width: var(--measure);
 }
 
 /* ---------- 6. サイドノート ---------- */
 
-/* 本文中の参照番号。上付きの小さな琥珀色の数字 */
+/* 本文中の参照番号。上付きの小さな数字 */
 .sn-ref {
-  font-family: var(--mono);
-  font-size: calc(.6875em * var(--label-scale));
+  font-size: .75em;
   font-weight: 500;
-  color: var(--accent);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
   vertical-align: super;
   line-height: 0;
   cursor: pointer;
@@ -410,10 +489,11 @@ strong { font-weight: 600; }
   font-size: var(--step--1);
   line-height: 1.7;
   color: var(--muted);
+  text-align: start;
 }
 .sidenote .sn-num {
-  font-family: var(--mono);
-  color: var(--accent);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
   margin-right: .4em;
 }
 /* 複数段落の脚注は、段落のあいだに軽い空きを入れる */
@@ -434,19 +514,15 @@ strong { font-weight: 600; }
     width: var(--note-w);
     margin-right: calc(-1 * (var(--note-w) + var(--col-gap)));
     margin-bottom: 1.2rem;
-    text-align: left;
   }
 }
 
-/* 狭い画面: 既定では畳んでおき、番号を押すと開く */
+/* 狭い画面: 既定では畳んでおき、番号を押すと開く。箱にはせず、2 字下げるだけ */
 @media (max-width: 79.99rem) {
   .sidenote {
     display: none;
     margin: .9rem 0 1.2rem;
-    padding: .8rem 1rem;
-    background: var(--surface);
-    border-left: 3px solid var(--accent);
-    border-radius: 0 3px 3px 0;
+    padding-left: 2em;
     max-width: var(--measure);
   }
   .sn-check:checked ~ .sidenote { display: block; }
@@ -461,7 +537,7 @@ strong { font-weight: 600; }
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 1rem;
-  margin: 2rem 0;
+  margin: var(--line) 0;
   max-width: var(--measure);
   scroll-margin-top: 2rem;
 }
@@ -472,9 +548,9 @@ strong { font-weight: 600; }
   padding: .25rem 0;
 }
 .equation .eq-num {
-  font-family: var(--mono);
   font-size: var(--label-lg);
-  color: var(--accent);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 /* 参照リンクが指した式を一瞬だけ目立たせる */
@@ -483,14 +559,8 @@ strong { font-weight: 600; }
   border-radius: 3px;
 }
 
-/* 本文から式を指す [](#eq-xxx) */
-.eq-ref {
-  font-family: var(--mono);
-  font-size: .9em;
-  color: var(--steel);
-  text-decoration: none;
-  border-bottom: 1px solid currentColor;
-}
+/* 本文から式を指す [](#eq-xxx)。見た目はふつうのリンクと同じ */
+.eq-ref { font-variant-numeric: tabular-nums; }
 
 /* 数式の大きさ。
    インラインと表示数式で適正が違うので分けてある。
@@ -504,17 +574,27 @@ strong { font-weight: 600; }
 
 /* ---------- 8. コード・注記・表・図 ---------- */
 
-/* Shiki が出力する pre。ラベルを付けたいときは下の .code で包む */
+/* Shiki が出力する pre。枠は付けず、紙よりわずかに沈めた地だけを敷く。
+   配色は astro.config.mjs でライト/ダークの 2 テーマを CSS 変数として出してあり、
+   ここで --shiki-light を当て、ダークのときだけ --shiki-dark に切り替える。
+   ラベルを付けたいときは下の .code-figure で包む。 */
 .prose pre {
   margin: 1.5rem 0 1.75rem;
   padding: 1rem 1.15rem 1.15rem;
-  background: var(--code-bg) !important;
-  border: 1px solid var(--rule);
-  border-radius: 4px;
+  background: var(--code-bg);
+  border-radius: 3px;
   overflow-x: auto;
   font-size: .875rem;
   line-height: 1.7;
 }
+.prose pre,
+.prose pre span { color: var(--shiki-light); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .prose pre,
+  :root:not([data-theme="light"]) .prose pre span { color: var(--shiki-dark); }
+}
+:root[data-theme="dark"] .prose pre,
+:root[data-theme="dark"] .prose pre span { color: var(--shiki-dark); }
 .prose pre code {
   font-family: var(--mono);
   background: none;
@@ -524,86 +604,79 @@ strong { font-weight: 600; }
 }
 
 /* ファイル名ラベル付きのコードブロック。
-   Markdown では ```py title="rag.py" と書けば下の .code-label が付く */
+   Markdown では ```py title="rag.py" と書けば下の figcaption が付く */
 .prose figure.code-figure { margin: 1.5rem 0 1.75rem; }
-.prose figure.code-figure pre { margin: 0; border-radius: 0 0 4px 4px; border-top: 0; }
+.prose figure.code-figure pre { margin: 0; border-radius: 0 0 3px 3px; }
 .prose figure.code-figure figcaption {
   font-family: var(--mono);
-  font-size: .6875rem;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--code-dim);
+  font-size: .75rem;
+  color: var(--muted);
   background: var(--code-bg);
-  border: 1px solid var(--rule);
-  border-bottom: 0;
-  border-radius: 4px 4px 0 0;
+  border-radius: 3px 3px 0 0;
   padding: .7rem 1.15rem .2rem;
   margin: 0;
 }
 
-/* 注記。blockquote をそのまま使えるようにしてある */
+/* 注記・引用。箱にはせず、2 字下げて本文から外す。blockquote をそのまま使える */
 .prose blockquote,
 .prose .note {
-  margin: 1.75rem 0;
-  padding: 1.1rem 1.25rem;
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--accent);
-  border-radius: 0 3px 3px 0;
+  margin: var(--line) 0;
+  padding: 0 0 0 2em;
+  color: var(--ink-soft);
   max-width: var(--measure);
 }
 .prose blockquote > :last-child,
 .prose .note > :last-child { margin-bottom: 0; }
+/* 小見出し付きの注記は、本文の続きではなく脇の話（補足・コラム）である。
+   先頭に「補足」と出し、字を本文より一段小さくして、ただの引用と見分けられるようにする。 */
+.prose blockquote:has(.note-label),
+.prose .note { font-size: var(--step--1); }
 .note-label {
   display: block;
-  font-family: var(--mono);
-  font-size: var(--label-sm);
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--accent-ink);
+  font-size: var(--step--1);
+  font-weight: var(--w-bold);
+  letter-spacing: .04em;
+  color: var(--ink);
   margin-bottom: .4rem;
 }
+.note-label::before {
+  content: "補足";
+  font-weight: 400;
+  letter-spacing: .12em;
+  color: var(--muted);
+  margin-right: .9em;
+}
 
-/* 表 */
+/* 表。罫は横に 3 本だけ（上・見出しの下・下）。縦罫・地色・行ごとの罫は使わない */
 .prose table {
   border-collapse: collapse;
   width: 100%;
   font-size: var(--step--1);
-  background: var(--surface);
-  margin: 1.5rem 0 2rem;
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  overflow: hidden;
+  margin: var(--line) 0 calc(var(--line) * 1.25);
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
 }
 .prose th,
 .prose td {
   text-align: left;
-  padding: .7rem .9rem;
-  border-bottom: 1px solid var(--rule-soft);
+  padding: .6rem 1.25rem .6rem 0;
   vertical-align: top;
   line-height: 1.65;
 }
 .prose thead th {
-  font-family: var(--mono);
-  font-size: .6875rem;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--muted);
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--rule);
-  font-weight: 500;
+  font-weight: var(--w-bold);
+  border-bottom: 1px solid var(--ink);
+  /* 見出しは折らない。「役割」のような短い列が 1 字幅まで縮み、縦に割れるのを防ぐ */
+  white-space: nowrap;
 }
-.prose tbody tr:last-child td { border-bottom: 0; }
+/* 狭い画面では列が足りなくなるので、表の中のコードだけは途中で折ってよいことにする */
+@media (max-width: 40rem) {
+  .prose td code { overflow-wrap: anywhere; }
+}
 
-/* 図 */
+/* 図。枠は付けない */
 .prose figure:not(.code-figure) { margin: 2.5rem 0; max-width: 100%; }
-.prose figure .fig-frame {
-  overflow-x: auto;
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  padding: 1.25rem;
-}
+.prose figure .fig-frame { overflow-x: auto; }
 .prose figure svg {
   display: block;
   max-width: 100%;
@@ -648,9 +721,7 @@ strong { font-weight: 600; }
 /* ---------- フッタ ---------- */
 
 .article-footer {
-  margin-top: 5rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--rule);
+  margin-top: calc(var(--line) * 3);
   font-size: var(--step--1);
   color: var(--muted);
   max-width: var(--measure);
@@ -658,22 +729,20 @@ strong { font-weight: 600; }
 
 /* ---------- 記事一覧（トップページ） ---------- */
 
+/* 罫では区切らず、項目のあいだに 1 行強の空きを取る */
 .index-list { list-style: none; margin: 0; padding: 0; }
-.index-list li {
-  padding: 1.5rem 0;
-  border-bottom: 1px solid var(--rule-soft);
-}
+.index-list li { margin-bottom: calc(var(--line) * 1.5); }
 .index-list a {
   font-size: var(--step-1);
-  font-weight: 600;
+  font-weight: var(--w-bold);
   color: var(--ink);
   text-decoration: none;
 }
 .index-list a:hover { color: var(--accent-ink); text-decoration: underline; }
 .index-list .meta {
-  font-family: var(--mono);
   font-size: var(--step--1);
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
   margin-top: .35rem;
 }
 /* ジャンル（技術・学び・思考）へのリンク。日付と並ぶ小さな文字のまま、
@@ -715,7 +784,7 @@ strong { font-weight: 600; }
   display: inline-block;
   position: relative;
   font-family: var(--serif);
-  font-size: var(--step-2);
+  font-size: var(--site-title-size);
   font-weight: 600;
   margin: 0;
   padding-bottom: 1.25rem;
@@ -735,7 +804,7 @@ strong { font-weight: 600; }
   letter-spacing: .06em;
 }
 /* サイト名の下の罫線。.site-title-bar 全幅ではなく、文字の下だけの短い線にする。
-   ホバーで伸びて色も変わる。 */
+   ホバーで伸びて色も変わる。サイトの中で罫を飾りに使うのはここだけ。 */
 .site-title::after {
   content: "";
   position: absolute;
@@ -753,101 +822,92 @@ strong { font-weight: 600; }
   background: var(--accent-ink);
 }
 
-.top-latest .index-list { margin-top: 1.5rem; }
+.top-latest .index-list { margin-top: var(--line); }
 .top-more {
-  margin: 1.5rem 0 0;
-  font-family: var(--mono);
+  margin: var(--line) 0 0;
   font-size: var(--label-lg);
-  letter-spacing: .06em;
+  letter-spacing: .04em;
 }
-.top-more a { color: var(--accent-ink); }
 
-/* WRITING / WORKS のジャンル・種別タブ */
+/* WRITING / WORKS のジャンル・種別タブ。罫や下線のバーは使わず、
+   今見ているタブだけ墨色の太字にする（目次レールの現在地と同じ見せ方） */
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 .25rem;
-  border-bottom: 1px solid var(--rule);
-  margin: 0 0 1.5rem;
+  gap: 0 1.25rem;
+  margin: 0 0 var(--line);
 }
 .tabs a,
 .tabs .is-current {
-  padding: 0 .75rem .6rem;
-  margin-bottom: -1px;
+  padding: .25rem 0;
   font-size: var(--step--1);
   text-decoration: none;
-  border-bottom: 2px solid transparent;
 }
 .tabs a { color: var(--muted); }
-.tabs a:first-child,
-.tabs .is-current:first-child { padding-left: 0; }
 .tabs a:hover,
 .tabs a:focus-visible { color: var(--ink); }
 /* 今見ているタブはリンクにしない（クリックしても意味がないため） */
 .tabs .is-current {
   color: var(--ink);
-  border-bottom-color: var(--accent);
+  font-weight: var(--w-bold);
   cursor: default;
 }
 
 /* About */
-.about-section { margin-top: 3rem; }
-.about-section:first-of-type { margin-top: 3.5rem; }
+.about-section { margin-top: calc(var(--line) * 2); }
 /* 本文はリード文の続きとして読ませるので、見出しなしで間を詰める */
 .about-section.about-intro { margin-top: 0; }
 .about-intro p {
   max-width: var(--measure);
-  margin: 0 0 1.15rem;
+  margin: 0 0 calc(var(--line) * .5);
 }
 .about-intro p:last-child { margin-bottom: 0; }
+/* 経歴。罫では区切らず、項目のあいだに空きを取る */
 .about-career {
   list-style: none;
-  margin: 1.25rem 0 0;
+  margin: var(--line) 0 0;
   padding: 0;
 }
 .about-career li {
   display: flex;
   gap: 1rem;
   align-items: baseline;
-  padding: .9rem 0;
-  border-bottom: 1px solid var(--rule-soft);
+  margin-bottom: var(--line);
 }
-.about-career li:last-child { border-bottom: 0; }
+.about-career li:last-child { margin-bottom: 0; }
 .about-career-period {
   flex: none;
   width: 4.5rem;
-  font-family: var(--mono);
   font-size: var(--step--1);
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .about-career-org {
-  font-weight: 600;
+  font-weight: var(--w-bold);
   margin: 0 0 .25rem;
 }
+.about-career .desc {
+  margin: 0;
+  color: var(--ink-soft);
+}
+/* スキル。枠で囲まず、語を並べるだけ */
 .about-skills {
   display: flex;
   flex-wrap: wrap;
-  gap: .5rem;
-  margin: 1.25rem 0 0;
+  gap: .25rem 1.25rem;
+  margin: var(--line) 0 0;
   padding: 0;
   list-style: none;
 }
-.about-skills li {
-  font-family: var(--mono);
-  font-size: var(--step--1);
-  padding: .3rem .65rem;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  color: var(--ink-soft);
-}
+.about-skills li { color: var(--ink-soft); }
 
 /* ---------- 10. サイトナビ・テーマ切替 ---------- */
 
+/* 罫では区切らず、上に空きを取って本文から離す */
 .site-nav {
   max-width: 76rem;
-  margin: 0 auto;
+  margin: var(--line) auto 0;
   padding: 1.25rem 1.5rem 2.5rem;
-  border-top: 1px solid var(--rule);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -869,7 +929,8 @@ strong { font-weight: 600; }
 .site-nav a,
 .site-nav .is-current,
 .theme-toggle {
-  font-family: var(--mono);
+  font-family: var(--sans);
+  font-weight: inherit;
   font-size: var(--label-lg);
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -887,13 +948,12 @@ strong { font-weight: 600; }
   color: var(--ink);
 }
 /* 今いるページへのリンクはクリックできないようにしてある */
-.site-nav .is-current { color: var(--ink); cursor: default; }
+.site-nav .is-current { color: var(--ink); font-weight: var(--w-bold); cursor: default; }
 /* ナビ行の下にもう1行、著作権表示だけ折り返す */
 .site-nav-copyright {
   flex-basis: 100%;
   order: 3;
   margin: 0;
-  font-family: var(--mono);
   font-size: var(--label-lg);
   letter-spacing: .04em;
   color: var(--muted);
@@ -902,8 +962,8 @@ strong { font-weight: 600; }
 /* ---------- 印刷 ---------- */
 
 @media print {
-  .rail { display: none; }
+  .rail,
+  .toc-inline { display: none; }
   .sidenote { display: block; float: none; width: auto; margin: .8rem 0; }
-  .prose pre { border: 1px solid #ccc; }
   .site-nav { display: none; }
 }

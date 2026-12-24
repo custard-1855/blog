@@ -37,8 +37,10 @@ export default defineConfig({
     ],
     syntaxHighlight: 'shiki',
     shikiConfig: {
-      // 記事の配色に寄せた暗色テーマ
-      theme: 'github-dark-default',
+      // ライト/ダークの 2 テーマを CSS 変数（--shiki-light / --shiki-dark）で出し、
+      // どちらを使うかは main.css 側で決める。地色は付けない
+      themes: { light: 'github-light', dark: 'github-dark-default' },
+      defaultColor: false,
       wrap: false,
     },
   },

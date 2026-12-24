@@ -1,6 +1,7 @@
 ---
 import 'katex/dist/katex.min.css';
 import Base from './Base.astro';
+import Toc from '../components/Toc.astro';
 
 const { entry, toc = [] } = Astro.props;
 const { title, genre, standfirst, facts } = entry.data;
@@ -17,23 +18,7 @@ const rail = toc.filter((h) => h.depth === 2 || h.depth === 3);
   <div class="shell">
 
     <nav class="rail" aria-label="目次">
-      <ol>
-        {rail.map((h) =>
-          h.depth === 2 ? (
-            <li class="rail-part">
-              {h.label && <span class="rail-num">{h.label}</span>}
-              {h.text}
-            </li>
-          ) : (
-            <li>
-              <a href={`#${h.id}`}>
-                {h.label && <span class="rail-num">{h.label}</span>}
-                {h.text}
-              </a>
-            </li>
-          )
-        )}
-      </ol>
+      <Toc items={rail} />
     </nav>
 
     <main>
@@ -53,6 +38,13 @@ const rail = toc.filter((h) => h.depth === 2 || h.depth === 3);
         )}
       </header>
 
+      {rail.length > 0 && (
+        <details class="toc-inline">
+          <summary>目次</summary>
+          <Toc items={rail} />
+        </details>
+      )}
+
       <article class="prose">
         <slot />
       </article>
@@ -60,3 +52,42 @@ const rail = toc.filter((h) => h.depth === 2 || h.depth === 3);
 
   </div>
 </Base>
+
+<script>
+  // 読んでいる節を目次レールで強調する。
+  // 画面の上から 1/4 の基準線を最後に越えた見出しを「現在地」とする。
+  const entries = Array.from(document.querySelectorAll<HTMLAnchorElement>('.rail a[href^="#"]'))
+    .map((a) => ({ a, h: document.getElementById(decodeURIComponent(a.hash.slice(1))) }))
+    .filter((e) => e.h);
+
+  if (entries.length > 0) {
+    let current: (typeof entries)[number] | null = null;
+    let ticking = false;
+
+    const update = () => {
+      ticking = false;
+      const line = window.innerHeight * 0.25;
+      let found: typeof current = null;
+      for (const e of entries) {
+        if (e.h!.getBoundingClientRect().top > line) break;
+        found = e;
+      }
+      // 最後の節が短いと基準線まで届かないので、ページ末尾では最後の節にする
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        found = entries[entries.length - 1];
+      }
+      if (found === current) return;
+      current?.a.removeAttribute('aria-current');
+      found?.a.setAttribute('aria-current', 'true');
+      current = found;
+    };
+
+    addEventListener('scroll', () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    }, { passive: true });
+    addEventListener('resize', update);
+    update();
+  }
+</script>

@@ -1,0 +1,15 @@
+---
+// 目次の中身。左のレールと、狭い画面用の折りたたみ目次の両方から使う。
+// 章（h2）には .rail-part が付き、節（h3）と見分けられる。
+const { items } = Astro.props;
+---
+<ol>
+  {items.map((h) => (
+    <li class={h.depth === 2 ? 'rail-part' : undefined}>
+      <a href={`#${h.id}`}>
+        {h.label && <span class="rail-num">{h.label}</span>}
+        {h.text}
+      </a>
+    </li>
+  ))}
+</ol>
