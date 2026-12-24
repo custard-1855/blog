@@ -1,11 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 
-// TODO: すべて実際の内容に書き換える
+const base = import.meta.env.BASE_URL;
+const path = (...parts) => [base, ...parts, ''].join('/').replace(/\/{2,}/g, '/');
+
 const NAME = '竹本 志恩';
 // BIO は名前の下のリード文と meta description を兼ねるので、120字以内に収める
 const BIO =
-  '東洋大学大学院 INIAD の修士課程に在籍しています。' +
+  '東洋大学大学院 情報連携学研究科（INIAD）の修士 1 年です。' +
   '機械学習と自律システムに興味があり、研究のかたわらメタ認知や自己管理についても学んでいます。';
 // INTRO は本文の段落（1要素 = 1段落）。途中で改行するときは + でつなぐ
 const INTRO = [
@@ -14,13 +16,25 @@ const INTRO = [
   '研究のスキルを身につけるのと並行して、マインドフルネスなどの習慣化にB4の頃から取り組んでいます。' +
   '2026年4月からはコミュニケーションも意識していて、' +
   '学内での交流や IEEE Student Branch の活動に参加しています。',
+  '中学・高校のころからメモを取り続け、2025 年からは Cosense に日々の考えや学んだことを書いています。',
 ];
+// RESEARCH も 1要素 = 1段落。論文の一覧は WORKS に任せ、ここには載せない
+const RESEARCH = [
+  '研究テーマは「GNN によるネットワーク性能予測と、環境変化に追従するための再学習」です。',
+];
+// desc は省いてよい（所属名だけの行になる）
 const CAREER = [
-  { period: '2026/4 —', org: '東洋大学大学院 情報連携学科 情報連携学専攻', desc: '川原研にて自律ネットワークに関する研究を検討中。' },
-  { period: '2026/4 —', org: 'Toyo Univ. Student Branch Secretary', desc: '東洋大SBに所属し、他SBのイベントに積極的に参加。運営の一員としても精力的に活動。' },
-  { period: '2022/4 — 2026/3', org: '東洋大学 情報連携学科 情報連携学部', desc: '川原研に配属。音による行動認識を検討。' },
+  { period: '2026/8 —', org: 'BeatCraft, Inc. インターン', desc: 'Google Cloud 上で、LLM のファインチューニングと RAG の効果検証。' },
+  { period: '2026/4 —', org: '東洋大学大学院 情報連携学研究科 情報連携学専攻 博士課程前期', desc: '川原研究室に所属。' },
+  { period: '2026/2 — 2026/12', org: 'IEEE Toyo University Student Branch Secretary', desc: '2025 年度は設立準備メンバー。毎月の定例会の進行と議事録、外部との連絡、IEEE への活動報告を担当。次期（2027 年）は Vice Chair に就任予定。' },
+  { period: '2022/4 — 2026/3', org: '東洋大学 情報連携学部 情報連携学科', desc: '川原研究室に配属。音による行動認識を検討。' },
 ];
-const SKILLS = ['Python'];
+// 説明は付けず、使っているものの名前だけを種類ごとに並べる
+const SKILLS = [
+  { label: '実装', items: ['Python', 'PyTorch', 'uv / pytest'] },
+  { label: '環境', items: ['Git / GitHub', 'Google Cloud', 'Claude Code'] },
+  { label: '執筆', items: ['Typst / LaTeX'] },
+];
 ---
 <Base title="About" description={BIO}>
   <div class="page">
@@ -36,6 +50,12 @@ const SKILLS = ['Python'];
         </section>
       )}
 
+      <section class="about-section about-text">
+        <p class="eyebrow">Research</p>
+        {RESEARCH.map((p) => <p>{p}</p>)}
+        <p>発表した論文は <a href={path('works', '執筆')}>WORKS の「執筆」</a>にあります。</p>
+      </section>
+
       <section class="about-section">
         <p class="eyebrow">Career</p>
         <ul class="about-career">
@@ -44,7 +64,7 @@ const SKILLS = ['Python'];
               <span class="about-career-period">{c.period}</span>
               <div>
                 <p class="about-career-org">{c.org}</p>
-                <p class="desc">{c.desc}</p>
+                {c.desc && <p class="desc">{c.desc}</p>}
               </div>
             </li>
           ))}
@@ -53,8 +73,15 @@ const SKILLS = ['Python'];
 
       <section class="about-section">
         <p class="eyebrow">Skills</p>
-        <ul class="about-skills">
-          {SKILLS.map((s) => <li>{s}</li>)}
+        <ul class="about-skill-groups">
+          {SKILLS.map((g) => (
+            <li>
+              <span class="about-skill-label">{g.label}</span>
+              <ul class="about-skills">
+                {g.items.map((s) => <li>{s}</li>)}
+              </ul>
+            </li>
+          ))}
         </ul>
       </section>
     </main>

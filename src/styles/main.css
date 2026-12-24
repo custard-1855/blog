@@ -862,6 +862,12 @@ strong { font-weight: var(--w-bold); }
   margin: 0 0 calc(var(--line) * .5);
 }
 .about-intro p:last-child { margin-bottom: 0; }
+/* 見出しつきの節の中の文章。本文と同じ行長に収める */
+.about-text p:not(.eyebrow) {
+  max-width: var(--measure);
+  margin: calc(var(--line) * .5) 0 0;
+}
+.about-text .eyebrow + p { margin-top: var(--line); }
 /* 経歴。罫では区切らず、項目のあいだに空きを取る */
 .about-career {
   list-style: none;
@@ -900,6 +906,24 @@ strong { font-weight: var(--w-bold); }
   list-style: none;
 }
 .about-skills li { color: var(--ink-soft); }
+/* 種類ごとに 1 行。左の見出し語は、経歴の時期と同じ列に置く */
+.about-skill-groups {
+  list-style: none;
+  margin: var(--line) 0 0;
+  padding: 0;
+}
+.about-skill-groups > li {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+}
+.about-skill-label {
+  flex: none;
+  width: 4.5rem;
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+.about-skill-groups .about-skills { margin-top: 0; }
 
 /* ---------- 10. サイトナビ・テーマ切替 ---------- */
 
