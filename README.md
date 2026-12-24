@@ -54,7 +54,7 @@ npm run preview  # ビルド結果を確認
 | 記事本文 | `src/content/posts/*.md`（front matter は下の「記法」を参照） |
 | About ページ | `src/pages/about.astro`。コンテンツコレクションではなく手書きの1ページなので、ファイル内の `NAME` / `BIO` / `CAREER` / `SKILLS` を直接書き換える |
 | サイト名（ヘッダーの表題） | `src/lib/site.mjs` の `SITE_TITLE` |
-| WORKS 一覧 | `src/content/works.json`。1エントリ = `{ id, year, type, title, url }` |
+| WORKS 一覧 | `src/content/works.json`。1エントリ = `{ id, year, month, type, title, desc, url }`。`month`（月）と `desc`（題名の下の1行の説明）は省ける |
 | 配色・字の大きさ | `src/styles/main.css`（詳細は下の「配色と字の大きさを変える」） |
 
 編集したら `npm run dev` でプレビューし、公開するときは `main` に push するだけでよい

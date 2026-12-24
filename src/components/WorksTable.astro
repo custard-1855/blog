@@ -7,6 +7,17 @@ const base = import.meta.env.BASE_URL;
 const path = (...parts) => [base, ...parts, ''].join('/').replace(/\/{2,}/g, '/');
 const allHref = path('works');
 const typeHref = (t) => path('works', t);
+
+// 種別で絞った一覧では、どの行も同じ種別になるので Type の列を出さない。
+const showType = activeType === undefined;
+
+// 同じ時期が続く行をひとまとめにする。時期はまとまりの最初の行にだけ出す。
+const groups = [];
+for (const w of works) {
+  const last = groups.at(-1);
+  if (last && last.date === w.date) last.works.push(w);
+  else groups.push({ date: w.date, works: [w] });
+}
 ---
 <div class="tabs" role="tablist">
   {activeType === undefined
@@ -21,25 +32,33 @@ const typeHref = (t) => path('works', t);
 
 {works.length > 0 ? (
   <div class="prose">
-    <table>
+    <table class="works-table">
       <thead>
         <tr>
-          <th>Year</th>
-          <th>Type</th>
+          <th>Date</th>
+          {showType && <th>Type</th>}
           <th>Title</th>
           <th>Link</th>
         </tr>
       </thead>
-      <tbody>
-        {works.map((w) => (
-          <tr>
-            <td>{w.year}</td>
-            <td>{w.type}</td>
-            <td>{w.title}</td>
-            <td><a href={w.url} target="_blank" rel="noopener">↗</a></td>
-          </tr>
-        ))}
-      </tbody>
+      {groups.map((g) => (
+        <tbody>
+          {g.works.map((w, i) => (
+            <tr>
+              {/* 空のセルにはせず rowspan で縦に結合する。読み上げでは後ろの行にも時期が付く */}
+              {i === 0 && (
+                <td class="works-date" rowspan={g.works.length > 1 ? g.works.length : undefined}>{g.date}</td>
+              )}
+              {showType && <td class="works-type">{w.type}</td>}
+              <td>
+                {w.title}
+                {w.desc && <span class="works-desc">{w.desc}</span>}
+              </td>
+              <td><a href={w.url} target="_blank" rel="noopener">↗</a></td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
     </table>
   </div>
 ) : (

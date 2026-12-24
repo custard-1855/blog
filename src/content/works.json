@@ -2,15 +2,109 @@
   {
     "id": "ms-community",
     "year": 2026,
+    "month": 10,
     "type": "開発",
     "title": "Magic Survival 非公式wiki",
+    "desc": "@wiki から移した攻略wiki。MkDocs Material で組み、GitHub Pages で公開。",
     "url": "https://custard-1855.github.io/ms-wiki/"
   },
   {
-    "id": "paper",
+    "id": "dijkstra-delivery",
+    "year": 2026,
+    "month": 10,
+    "type": "開発",
+    "title": "配達員ダイクストラ",
+    "desc": "最短経路を自分で解いてから、ダイクストラ法が解く様子と比べる展示用ゲーム。",
+    "url": "https://custard-1855.github.io/akabane2026/"
+  },
+  {
+    "id": "sleepguard",
+    "year": 2026,
+    "month": 10,
+    "type": "開発",
+    "title": "SleepGuard",
+    "desc": "深夜まで続く作業に区切りをつける Mac / Android 用ツール。入浴と就寝を画面で促す。",
+    "url": "https://github.com/custard-1855/sleepguard"
+  },
+  {
+    "id": "paper-diff",
+    "year": 2026,
+    "month": 12,
+    "type": "開発",
+    "title": "paper-diff",
+    "desc": "原稿の前の版と新しい版を比べ、変更箇所が分かる PDF を作る道具。LaTeX / Typst / PDF に対応。",
+    "url": "https://github.com/custard-1855/paper-diff"
+  },
+  {
+    "id": "typst-ieice-techreport",
+    "year": 2026,
+    "month": 11,
+    "type": "テンプレート",
+    "title": "信学技報の Typst テンプレート",
+    "desc": "電子情報通信学会 技術研究報告の体裁を、学会配布の LaTeX クラスに合わせて Typst で再現。",
+    "url": "https://github.com/custard-1855/typst-ieice-techreport"
+  },
+  {
+    "id": "typst-graduation-thesis",
+    "year": 2026,
+    "month": 11,
+    "type": "テンプレート",
+    "title": "INIAD 卒業論文の Typst テンプレート",
+    "desc": "LaTeX 版の体裁に合わせた Typst 版。Docker 無しで、1秒かからずビルドできる。",
+    "url": "https://github.com/custard-1855/typst-graduation-thesis"
+  },
+  {
+    "id": "icaiic-template",
+    "year": 2026,
+    "month": 11,
+    "type": "テンプレート",
+    "title": "ICAIIC 2027 原稿テンプレート",
+    "desc": "IEEE 会議論文形式の原稿を、Typst でも LaTeX でも同じ体裁で書けるようにしたもの。",
+    "url": "https://github.com/custard-1855/icaiic-template"
+  },
+  {
+    "id": "quarto-typst-slides",
+    "year": 2026,
+    "month": 10,
+    "type": "テンプレート",
+    "title": "Quarto + Typst スライドテンプレート",
+    "desc": "Markdown で書いて Typst (Touying) で PDF にし、pdfpc で発表するスライドの雛形。",
+    "url": "https://github.com/custard-1855/quarto-typst-slides"
+  },
+  {
+    "id": "dcase-base",
     "year": 2025,
+    "month": 10,
+    "type": "開発",
+    "title": "卒業論文の実験コード",
+    "desc": "DCASE 2024 Task 4 のベースライン (音響イベント検出) に手法を足して比較したもの。",
+    "url": "https://github.com/custard-1855/dcase_base"
+  },
+  {
+    "id": "paper-ns2026-12",
+    "year": 2026,
+    "month": 12,
+    "type": "執筆",
+    "title": "NS研究会 ネットワーク性能予測モデルのトラフィック時間特性に関する分析と再学習のための一検討",
+    "desc": "信学技報 NS2026-180。",
+    "url": "https://ken.ieice.org/ken/paper/2026121882am/"
+  },
+  {
+    "id": "paper",
+    "year": 2026,
+    "month": 3,
     "type": "執筆",
     "title": "NS研究会 実環境を見据えた音による行動認識モデルの精度向上に関する一検討",
+    "desc": "信学技報 NS2025-226。リンク先は発表スライド。",
     "url": "https://www.docswell.com/s/custard-1855/5MQXRE-sed_4_har"
+  },
+  {
+    "id": "paper-in2024",
+    "year": 2024,
+    "month": 12,
+    "type": "執筆",
+    "title": "IN研究会 Federated Learning のためのデータ処理サーバ最適配置法の計算時間削減",
+    "desc": "信学技報 IN2024-66。共著。",
+    "url": "https://ken.ieice.org/ken/paper/20241220Xcg5/"
   }
 ]

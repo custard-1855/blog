@@ -860,6 +860,21 @@ strong { font-weight: var(--w-bold); }
 .tabs + .index-heading { margin-top: 0; }
 .index-year-link { margin-right: 1rem; white-space: nowrap; }
 
+/* WORKS の表。題名の下に1行の説明を置く */
+.works-desc {
+  display: block;
+  margin-top: .15rem;
+  color: var(--muted);
+  font-size: .92em;
+  line-height: 1.6;
+}
+/* 時期と種別の列は折り返さず、余った幅を題名の列に回す。
+   列は class で指す。同じ時期が続く行には時期のセルが無く（rowspan で結合）、
+   :nth-child では列がずれる */
+.works-table .works-date,
+.works-table .works-type { white-space: nowrap; }
+.works-table .works-date { font-variant-numeric: tabular-nums; }
+
 /* About */
 .about-section { margin-top: calc(var(--line) * 2); }
 /* 本文はリード文の続きとして読ませるので、見出しなしで間を詰める */

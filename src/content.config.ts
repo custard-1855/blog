@@ -31,9 +31,13 @@ const works = defineCollection({
   schema: z.object({
     id: z.string(),
     year: z.number().int(),
+    // 月。書くと表に「2026.12」の形で出て、同じ年の中の並びにも使う。無ければ年だけになる
+    month: z.number().int().min(1).max(12).optional(),
     // 表の種別タグ。フィルタのラベルにもそのまま使う
     type: z.string(),
     title: z.string(),
+    // 題名の下に出す1行の説明。無ければ題名だけになる
+    desc: z.string().optional(),
     url: z.string().url(),
   }),
 });
