@@ -1050,9 +1050,8 @@ strong { font-weight: var(--w-bold); }
 /* 太陽：汀線の左上に置く小さな点。ファビコンと同じ絵になる。
    汀線の上に空の窓（.nagisa-sky）を開けてあり、窓の下端が水面。沈むと窓の外へ出て見えなくなる。
    - ライトでは昇っている。ページを開いたとき、水面から昇ってくる
-   - ダークでは沈んだまま（ライトが昼、ダークが夜）
-   - サイト名にカーソルを載せると沈み、汀線が伸びて琥珀に染まる（日が沈んで潮が満ちる）
-   - 雨が降っているページ（html[data-ame]）では出さない */
+   - ダークでは水面に半分沈んでいる（ライトが昼、ダークが日の入り）。どちらでも見えている
+   - サイト名にカーソルを載せると沈みきり、汀線が伸びて琥珀に染まる（日が沈んで潮が満ちる） */
 .nagisa-sky {
   position: absolute;
   left: 50%;
@@ -1062,7 +1061,6 @@ strong { font-weight: var(--w-bold); }
   height: 16px;
   overflow: hidden;
 }
-html[data-ame] .nagisa-sky { display: none; }
 .nagisa-sun {
   position: absolute;
   left: calc(50% - 13px);
@@ -1079,12 +1077,14 @@ html[data-ame] .nagisa-sky { display: none; }
 @keyframes nagisa-sunrise {
   from { transform: translateY(12px); }
 }
-.site-title:has(a:hover) .nagisa-sun,
-.site-title:has(a:focus-visible) .nagisa-sun,
-:root[data-theme="dark"] .nagisa-sun { transform: translateY(12px); }
+/* ダーク：太陽の中心が水面に来る（半分だけ見える） */
+:root[data-theme="dark"] .nagisa-sun { transform: translateY(7.5px); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .nagisa-sun { transform: translateY(12px); }
+  :root:not([data-theme="light"]) .nagisa-sun { transform: translateY(7.5px); }
 }
+/* ホバー：沈みきる。ダークの指定より後ろに書いて、どちらのテーマでも効かせる */
+:root .site-title:has(a:hover) .nagisa-sun,
+:root .site-title:has(a:focus-visible) .nagisa-sun { transform: translateY(12px); }
 
 /* 波紋：リンクでもボタンでもない所を押すと広がる（Water.astro が要素を足す） */
 .hamon-click {

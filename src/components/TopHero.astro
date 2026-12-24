@@ -3,10 +3,11 @@
 // （Base.astro の header スロット）。見た目の枠は main.css の 11. にある。
 //
 // ファビコンと同じ見立てで、藍の線が渚の水面、琥珀の点が太陽。日が沈むにつれて潮が満ち、水面が上がる。
-// 太陽はテーマと連動する。ライトは昼、ダークは夜で、テーマを切り替えるたびに半日進む
-// （ライト→ダークで右へ沈み、ダーク→ライトで左から昇る）。ライトで開くと、日が昇ってくる。
+// 太陽はテーマと連動する。ライトは昼で、太陽は左上に昇っている。ダークは日の入りで、
+// 太陽は右の水平線に半分沈み、水面が琥珀に染まる。どちらのテーマでも太陽は見えている。
+// テーマを切り替えるたびに半日進む（ライト→ダークで右へ沈みかけ、ダーク→ライトで
+// いったん沈みきってから左に昇る）。ライトで開くと、日が昇ってくる。
 // 水面を押すと、その真上から雫が落ちて、揺れが左右へ伝わる。
-// 雨が降っている日（html に data-ame がある日）は、太陽を出さない。
 import { SITE_TITLE } from '../lib/site.mjs';
 ---
 <header class="top-hero">
@@ -21,7 +22,6 @@ import { SITE_TITLE } from '../lib/site.mjs';
   var ctx = cv.getContext('2d');
   var root = document.documentElement;
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var raining = root.hasAttribute('data-ame');
   var PI = Math.PI, TAU = PI * 2;
 
   var W = 0, H = 0;
@@ -31,7 +31,7 @@ import { SITE_TITLE } from '../lib/site.mjs';
   // 日の角度。0 で日の出（左の水平線）、π/2 で南中、π で日の入り（右の水平線）。π〜2π は夜で、水の下
   var th = 0;
   var REST_DAY = .3 * PI;      // ライトのときの太陽の位置（午前、左上）
-  var REST_NIGHT = 1.12 * PI;  // ダークのとき（右の水平線に沈んだあと）
+  var REST_NIGHT = PI;         // ダークのとき（右の水平線に半分沈んだところ）
   var anim = null;  // 太陽を動かしている最中だけ入る。{ from, to, t0, dur }
   var pulses = [];  // 水面を伝わる揺れ。{ x0: 落ちた位置, t0: 落ちた時刻 }
   var falls = [];   // 落ちている雫。{ x, t0 }
@@ -98,7 +98,7 @@ import { SITE_TITLE } from '../lib/site.mjs';
     var sx = W / 2 - Math.cos(th) * span;
     var sy = sea - H * .1 - Math.sin(th) * H * .4;
     var above = lineY(sx) - sy;        // 太陽の中心が水面より何 px 上か（負なら水の下）
-    var visible = !raining && above > -R;
+    var visible = above > -R;
 
     // 太陽。水面より上の部分だけ見せる
     if (visible) {
@@ -129,7 +129,7 @@ import { SITE_TITLE } from '../lib/site.mjs';
     ctx.stroke();
 
     // 日の色が水に移る。太陽が水面に近いほど強く、沈むと消える
-    var glow = raining ? 0 : (above >= 0 ? clamp(1 - above / (H * .3)) : clamp(1 + above / (R * 2.6)));
+    var glow = above >= 0 ? clamp(1 - above / (H * .3)) : clamp(1 + above / (R * 2.6));
     if (glow > 0) {
       var rgb = hexToRgb(sun).join(',');
       var half = 50 + 110 * glow;

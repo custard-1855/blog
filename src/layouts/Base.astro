@@ -54,8 +54,7 @@ const isTop = currentPath === topHref;
     <script is:inline>
       // サイトの天気。日本時間の日付から決まり、およそ 5 日に 1 日が雨になる。
       // 同じ日なら、誰がいつ開いても同じ天気。
-      // 雨の日は html に data-ame を付ける。雨そのものは Water.astro が降らせ、
-      // 太陽は雨の日には出さない（main.css の 11. と TopHero.astro がこの印を見る）。
+      // 雨の日は html に data-ame を付け、それを見て Water.astro が雨を降らせる。
       // 描画の前に決めておきたいので、<head> の中で同期的に実行する。
       (function () {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
