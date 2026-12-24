@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import WritingList from '../../components/WritingList.astro';
-import { getPublishedPosts, getGenres } from '../../lib/posts.mjs';
+import { getPublishedPosts, getGenres, getYears } from '../../lib/posts.mjs';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -14,6 +14,7 @@ export async function getStaticPaths() {
 const { genre } = Astro.props;
 const allPosts = await getPublishedPosts();
 const genres = getGenres(allPosts);
+const years = getYears(allPosts);
 const posts = allPosts.filter((p) => p.genre === genre);
 ---
 <Base title={`${genre} — 記事一覧`} description={`「${genre}」に分類した記事の一覧。`}>
@@ -23,7 +24,7 @@ const posts = allPosts.filter((p) => p.genre === genre);
         <p class="eyebrow">Writing</p>
         <h1>{genre}</h1>
       </header>
-      <WritingList posts={posts} genres={genres} activeGenre={genre} />
+      <WritingList posts={posts} genres={genres} years={years} activeGenre={genre} headings="year" />
     </main>
   </div>
 </Base>

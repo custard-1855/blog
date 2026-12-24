@@ -1,15 +1,27 @@
 ---
-// WRITING 一覧の中身（ジャンルタブ＋記事リスト）。
-// /writing/（全件）と /writing/[genre]/（ジャンル別）の両方から使う。
-const { posts, genres, activeGenre } = Astro.props;
+// WRITING 一覧の中身（ジャンルタブ＋年別の行＋記事リスト）。
+// /writing/（最新の数件）、/writing/[genre]/（ジャンル別）、/writing/year/[year]/（年別）から使う。
+//   headings: 'year' か 'month' を渡すと、その単位で見出しを入れる
+//   total:    一覧に出していない記事があるとき、全体の件数を渡す（末尾に年別への案内を出す）
+import { groupPosts } from '../lib/posts.mjs';
+
+const { posts, genres, years = [], activeGenre, activeYear, headings, total } = Astro.props;
 
 const base = import.meta.env.BASE_URL;
 const path = (...parts) => [base, ...parts, ''].join('/').replace(/\/{2,}/g, '/');
 const allHref = path('writing');
 const genreHref = (g) => path('writing', g);
+const yearHref = (y) => path('writing', 'year', String(y));
+
+const isAll = activeGenre === undefined && activeYear === undefined;
+const grouped = headings ? groupPosts(posts, headings) : [];
+// 年の見出しは、2 つ以上の年にまたがるときだけ出す（1 年ぶんしか無いなら区切る意味がない）
+const showHeadings = headings === 'month' || grouped.length > 1;
+const groups = showHeadings ? grouped : [{ key: null, posts }];
+const headingLabel = (key) => (headings === 'month' ? `${key} 月` : `${key} 年`);
 ---
-<div class="tabs" role="tablist">
-  {activeGenre === undefined
+<div class:list={['tabs', years.length > 0 && 'tabs-stacked']} role="tablist">
+  {isAll
     ? <span class="is-current" aria-current="page">すべて</span>
     : <a href={allHref}>すべて</a>}
   {genres.map((g) => (
@@ -18,23 +30,44 @@ const genreHref = (g) => path('writing', g);
       : <a href={genreHref(g)}>{g}</a>
   ))}
 </div>
+{years.length > 0 && (
+  <div class="tabs" aria-label="年別">
+    {years.map((y) => (
+      activeYear === y.year
+        ? <span class="is-current" aria-current="page">{y.year} 年</span>
+        : <a href={yearHref(y.year)}>{y.year} 年</a>
+    ))}
+  </div>
+)}
 
 {posts.length > 0 ? (
-  <ul class="index-list">
-    {posts.map((p) => (
-      <li>
-        <a href={p.href}>{p.title}</a>
-        <div class="meta">
-          {p.dateLabel} ・{' '}
-          {p.genre === activeGenre
-            ? <span class="is-current">{p.genre}</span>
-            : <a href={genreHref(p.genre)}>{p.genre}</a>}
-          {p.draft && ' ・ 下書き'}
-        </div>
-        <p class="desc" set:html={p.standfirst} />
-      </li>
-    ))}
-  </ul>
+  groups.map((group) => (
+    <>
+      {group.key !== null && <h2 class="index-heading">{headingLabel(group.key)}</h2>}
+      <ul class="index-list">
+        {group.posts.map((p) => (
+          <li>
+            <a href={p.href}>{p.title}</a>
+            <div class="meta">
+              {p.dateLabel} ・{' '}
+              {p.genre === activeGenre
+                ? <span class="is-current">{p.genre}</span>
+                : <a href={genreHref(p.genre)}>{p.genre}</a>}
+              {p.draft && ' ・ 下書き'}
+            </div>
+            <p class="desc" set:html={p.standfirst} />
+          </li>
+        ))}
+      </ul>
+    </>
+  ))
 ) : (
   <p class="desc">この分類の記事はまだありません。</p>
+)}
+
+{total > posts.length && (
+  <p class="top-more">
+    最新の {posts.length} 件を表示しています。全 {total} 件は年別の一覧へ →{' '}
+    {years.map((y) => <a class="index-year-link" href={yearHref(y.year)}>{y.year} 年（{y.count} 件）</a>)}
+  </p>
 )}

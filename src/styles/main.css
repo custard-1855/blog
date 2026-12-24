@@ -855,6 +855,18 @@ strong { font-weight: var(--w-bold); }
   font-weight: var(--w-bold);
   cursor: default;
 }
+/* ジャンルの行の下に年別の行を重ねるときは、あいだを詰める */
+.tabs-stacked { margin-bottom: 0; }
+/* 一覧を年や月で区切る見出し。日付と同じ小さな灰色の字 */
+.index-heading {
+  font-size: var(--step--1);
+  font-weight: var(--w-bold);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin: calc(var(--line) * .5) 0 var(--line);
+}
+.tabs + .index-heading { margin-top: 0; }
+.index-year-link { margin-right: 1rem; white-space: nowrap; }
 
 /* About */
 .about-section { margin-top: calc(var(--line) * 2); }

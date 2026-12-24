@@ -22,6 +22,9 @@ export async function getPublishedPosts() {
       draft: p.data.draft,
       standfirst: p.data.standfirst,
       dateLabel: fmt.format(p.data.date),
+      // 年別の一覧と見出しに使う。日付だけの front matter は UTC の 0 時になるので UTC で読む
+      year: p.data.date.getUTCFullYear(),
+      month: p.data.date.getUTCMonth() + 1,
       href: [base, 'posts', p.id, ''].join('/').replace(/\/{2,}/g, '/'),
     }));
 }
@@ -30,4 +33,25 @@ export async function getPublishedPosts() {
 // 新しいジャンルを追加しても、ここを直す必要はない。
 export function getGenres(posts) {
   return [...new Set(posts.map((p) => p.genre))];
+}
+
+// 記事のある年を新しい順に返す。[{ year, count }, ...]
+export function getYears(posts) {
+  const counts = new Map();
+  for (const p of posts) counts.set(p.year, (counts.get(p.year) ?? 0) + 1);
+  return [...counts]
+    .map(([year, count]) => ({ year, count }))
+    .sort((a, b) => b.year - a.year);
+}
+
+// 新しい順に並んだ記事を、年（key = 'year'）か月（'month'）の続きごとにまとめる。
+// [{ key, posts }, ...] を返す。
+export function groupPosts(posts, key) {
+  const groups = [];
+  for (const p of posts) {
+    const last = groups[groups.length - 1];
+    if (last && last.key === p[key]) last.posts.push(p);
+    else groups.push({ key: p[key], posts: [p] });
+  }
+  return groups;
 }

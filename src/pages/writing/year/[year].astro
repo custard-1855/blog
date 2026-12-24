@@ -1,0 +1,28 @@
+---
+import Base from '../../../layouts/Base.astro';
+import WritingList from '../../../components/WritingList.astro';
+import { getPublishedPosts, getGenres, getYears } from '../../../lib/posts.mjs';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  // 年は記事の日付から出すので、年が変わってもこのファイルは直さなくてよい。
+  return getYears(posts).map(({ year }) => ({ params: { year: String(year) }, props: { year } }));
+}
+
+const { year } = Astro.props;
+const allPosts = await getPublishedPosts();
+const genres = getGenres(allPosts);
+const years = getYears(allPosts);
+const posts = allPosts.filter((p) => p.year === year);
+---
+<Base title={`${year} 年 — 記事一覧`} description={`${year} 年に書いた記事の一覧。`}>
+  <div class="page">
+    <main>
+      <header class="masthead">
+        <p class="eyebrow">Writing</p>
+        <h1>{year} 年</h1>
+      </header>
+      <WritingList posts={posts} genres={genres} years={years} activeYear={year} headings="month" />
+    </main>
+  </div>
+</Base>

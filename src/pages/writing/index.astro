@@ -1,10 +1,13 @@
 ---
 import Base from '../../layouts/Base.astro';
 import WritingList from '../../components/WritingList.astro';
-import { getPublishedPosts, getGenres } from '../../lib/posts.mjs';
+import { getPublishedPosts, getGenres, getYears } from '../../lib/posts.mjs';
 
 const posts = await getPublishedPosts();
 const genres = getGenres(posts);
+const years = getYears(posts);
+// 入口に出すのは最新の数件だけ。残りは年別のページで見せる
+const LATEST = 10;
 ---
 <Base title="記事一覧" description="書いたものを新しい順に並べた一覧。">
   <div class="page">
@@ -13,7 +16,7 @@ const genres = getGenres(posts);
         <p class="eyebrow">Writing</p>
         <h1>記事一覧</h1>
       </header>
-      <WritingList posts={posts} genres={genres} />
+      <WritingList posts={posts.slice(0, LATEST)} genres={genres} years={years} total={posts.length} />
     </main>
   </div>
 </Base>
