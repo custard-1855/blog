@@ -1,6 +1,8 @@
 import { defineCollection, z } from 'astro:content';
 import { glob, file } from 'astro/loaders';
 
+import { joinCjkSpaces } from './lib/cjk.mjs';
+
 const posts = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/posts' }),
   schema: z.object({
@@ -8,8 +10,9 @@ const posts = defineCollection({
     // 表題の上に出る小さなラベルにも、WRITING 一覧のジャンルタブにも使う分類。
     // 増やす場合はここに追加する
     genre: z.enum(['技術', '学び', '思考']),
-    // リード文。一覧ページの説明文にも使う
-    standfirst: z.string(),
+    // リード文。一覧ページの説明文にも使う。
+    // YAML の折りたたみ（>-）で入る和文途中の空白はここで取り除く
+    standfirst: z.string().transform(joinCjkSpaces),
     date: z.coerce.date(),
     draft: z.boolean().default(false),
     // false にすると、その記事だけ章・節の採番をしない

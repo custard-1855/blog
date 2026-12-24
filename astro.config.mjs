@@ -6,6 +6,7 @@ import rehypeSlug from 'rehype-slug';
 import { rehypeEquations } from './src/plugins/rehype-equations.mjs';
 import { rehypeSidenotes } from './src/plugins/rehype-sidenotes.mjs';
 import { remarkHeadingNumbers } from './src/plugins/remark-heading-numbers.mjs';
+import { remarkJoinCjkLines } from './src/plugins/remark-join-cjk-lines.mjs';
 
 // ┌──────────────────────────────────────────────────────────┐
 // │ ここを自分のリポジトリに合わせて書き換える                │
@@ -24,6 +25,7 @@ export default defineConfig({
 
   markdown: {
     remarkPlugins: [
+      remarkJoinCjkLines,   // 和文の途中の改行が空白として出るのを防ぐ
       remarkHeadingNumbers, // 章・節番号を振り、目次データを frontmatter に書き出す
       remarkMath,
     ],
