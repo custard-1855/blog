@@ -21,7 +21,7 @@ const latest = posts.slice(0, 3);
             {latest.map((p) => (
               <li>
                 <a href={p.href}>{p.title}</a>
-                <div class="meta">{p.dateLabel} ・ <a href={genreHref(p.genre)}>{p.genre}</a></div>
+                <div class="meta">{p.dateLabel} ・ <a href={genreHref(p.genre)}>{p.genre}</a>{p.draft && ' ・ 下書き'}</div>
                 <p class="desc" set:html={p.standfirst} />
               </li>
             ))}

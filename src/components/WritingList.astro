@@ -29,6 +29,7 @@ const genreHref = (g) => path('writing', g);
           {p.genre === activeGenre
             ? <span class="is-current">{p.genre}</span>
             : <a href={genreHref(p.genre)}>{p.genre}</a>}
+          {p.draft && ' ・ 下書き'}
         </div>
         <p class="desc" set:html={p.standfirst} />
       </li>
