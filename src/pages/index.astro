@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import TopHero from '../components/TopHero.astro';
 import { getPublishedPosts } from '../lib/posts.mjs';
 import { SITE_TITLE } from '../lib/site.mjs';
 
@@ -12,6 +13,7 @@ const posts = await getPublishedPosts();
 const latest = posts.slice(0, 3);
 ---
 <Base title={SITE_TITLE} description="作ったものと考えたことを置いている個人サイト。">
+  <TopHero slot="header" />
   <div class="page">
     <main>
       <section class="top-latest">

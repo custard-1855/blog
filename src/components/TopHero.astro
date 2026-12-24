@@ -1,0 +1,267 @@
+---
+// トップページの表題と、その下の「日と潮」。ほかのページの「サイト名の帯」の代わりに置く
+// （Base.astro の header スロット）。見た目の枠は main.css の 11. にある。
+//
+// ファビコンと同じ見立てで、藍の線が渚の水面、琥珀の点が太陽。日が沈むにつれて潮が満ち、水面が上がる。
+// 太陽はテーマと連動する。ライトは昼、ダークは夜で、テーマを切り替えるたびに半日進む
+// （ライト→ダークで右へ沈み、ダーク→ライトで左から昇る）。ライトで開くと、日が昇ってくる。
+// 水面を押すと、その真上から雫が落ちて、揺れが左右へ伝わる。
+// 雨が降っている日（html に data-ame がある日）は、太陽を出さない。
+import { SITE_TITLE } from '../lib/site.mjs';
+---
+<header class="top-hero">
+  <h1 class="top-hero-title">{SITE_TITLE}</h1>
+</header>
+<div class="minamo" aria-hidden="true"><canvas></canvas></div>
+
+<script is:inline>
+(function () {
+  var wrap = document.querySelector('.minamo');
+  var cv = wrap.querySelector('canvas');
+  var ctx = cv.getContext('2d');
+  var root = document.documentElement;
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var raining = root.hasAttribute('data-ame');
+  var PI = Math.PI, TAU = PI * 2;
+
+  var W = 0, H = 0;
+  var water = '#416E8C', sun = '#A2701A', colorAt = 0;
+  var R = 8;        // 太陽の半径（px）
+  var SPEED = 170;  // 雫の揺れが水面を伝わる速さ（px/秒）
+  // 日の角度。0 で日の出（左の水平線）、π/2 で南中、π で日の入り（右の水平線）。π〜2π は夜で、水の下
+  var th = 0;
+  var REST_DAY = .3 * PI;      // ライトのときの太陽の位置（午前、左上）
+  var REST_NIGHT = 1.12 * PI;  // ダークのとき（右の水平線に沈んだあと）
+  var anim = null;  // 太陽を動かしている最中だけ入る。{ from, to, t0, dur }
+  var pulses = [];  // 水面を伝わる揺れ。{ x0: 落ちた位置, t0: 落ちた時刻 }
+  var falls = [];   // 落ちている雫。{ x, t0 }
+  var rings = [];   // 落ちた所の波紋。{ x, age }
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = wrap.clientWidth;
+    H = wrap.clientHeight;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function readColors() {
+    var cs = getComputedStyle(root);
+    water = cs.getPropertyValue('--water').trim() || water;
+    sun = cs.getPropertyValue('--accent').trim() || sun;
+  }
+  function hexToRgb(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+    if (!m) return [162, 112, 26];
+    var n = parseInt(m[1], 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  }
+  function isDark() {
+    var a = root.getAttribute('data-theme');
+    if (a === 'light' || a === 'dark') return a === 'dark';
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  function clamp(v) { return Math.max(0, Math.min(1, v)); }
+  function ease(p) { return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
+
+  // 位置 x、時刻 t での水面の上下（px）
+  function sway(x, t) {
+    // 何も落ちていないときも、わずかにたゆたう
+    var s = .8 * Math.sin(x * .011 + t * .5) + .5 * Math.sin(x * .023 - t * .37);
+    for (var i = 0; i < pulses.length; i++) {
+      var tau = t - pulses[i].t0;
+      if (tau < 0) continue;
+      var d = Math.abs(x - pulses[i].x0);
+      // 左右へ進む波のかたまり。進むほど広がって低くなる
+      var front = d - SPEED * tau;
+      var sigma = 26 + 34 * tau;
+      s += 7 * Math.exp(-tau / 2.2) * Math.exp(-front * front / (sigma * sigma)) * Math.sin(front * .11);
+      // 落ちた所の上下の揺れ。すぐ収まる
+      s += 5 * Math.exp(-tau / .5) * Math.exp(-d * d / 484) * Math.cos(tau * 9);
+    }
+    return s;
+  }
+
+  function draw(t, dt) {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = pulses.length - 1; i >= 0; i--) if (t - pulses[i].t0 > 8) pulses.splice(i, 1);
+
+    // 潮の高さ（0〜1）。日の出と日の入りに満ち、昼と真夜中に引く
+    var tide = .5 + .5 * Math.cos(2 * th);
+    var sea = H * .74;                 // 潮が引ききったときの水面
+    var level = sea - tide * H * .1;   // 今の水面。満ちると上がる
+    function lineY(x) { return level + sway(x, t); }
+
+    // 太陽の位置。日の出と日の入りは満潮なので、満潮の水面を基準に高さを取る
+    // （そのとき太陽の中心がちょうど水面に来る）
+    var span = Math.min(W * .2, 240);
+    var sx = W / 2 - Math.cos(th) * span;
+    var sy = sea - H * .1 - Math.sin(th) * H * .4;
+    var above = lineY(sx) - sy;        // 太陽の中心が水面より何 px 上か（負なら水の下）
+    var visible = !raining && above > -R;
+
+    // 太陽。水面より上の部分だけ見せる
+    if (visible) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(W, 0);
+      for (var x = W; x >= 0; x -= 4) ctx.lineTo(x, lineY(x));
+      ctx.closePath();
+      ctx.clip();
+      ctx.fillStyle = sun;
+      ctx.beginPath();
+      ctx.arc(sx, sy, R, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 水面
+    ctx.lineWidth = 1;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = water;
+    ctx.fillStyle = water;
+    ctx.globalAlpha = .75;
+    ctx.beginPath();
+    for (var x2 = 0; x2 <= W + 4; x2 += 4) {
+      if (x2 === 0) ctx.moveTo(0, lineY(0)); else ctx.lineTo(x2, lineY(x2));
+    }
+    ctx.stroke();
+
+    // 日の色が水に移る。太陽が水面に近いほど強く、沈むと消える
+    var glow = raining ? 0 : (above >= 0 ? clamp(1 - above / (H * .3)) : clamp(1 + above / (R * 2.6)));
+    if (glow > 0) {
+      var rgb = hexToRgb(sun).join(',');
+      var half = 50 + 110 * glow;
+      var g = ctx.createLinearGradient(sx - half, 0, sx + half, 0);
+      g.addColorStop(0, 'rgba(' + rgb + ',0)');
+      g.addColorStop(.5, 'rgba(' + rgb + ',' + (.95 * glow) + ')');
+      g.addColorStop(1, 'rgba(' + rgb + ',0)');
+      ctx.strokeStyle = g;
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      var from = Math.max(0, sx - half), to = Math.min(W, sx + half);
+      for (var x3 = from; x3 <= to; x3 += 4) {
+        if (x3 === from) ctx.moveTo(x3, lineY(x3)); else ctx.lineTo(x3, lineY(x3));
+      }
+      ctx.stroke();
+
+      // 光の道。太陽の真下の水面に、短い横線を数本、ゆらしながら置く
+      if (visible) {
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = sun;
+        for (var k = 1; k <= 4; k++) {
+          var hw = R * (1.25 - .2 * k) * (1 + .2 * Math.sin(t * 1.7 + k * 1.9));
+          var dx = 1.5 * Math.sin(t * 1.1 + k);
+          var yy = lineY(sx) + 1 + 5 * k;
+          ctx.globalAlpha = glow * (.7 - .14 * k);
+          ctx.beginPath();
+          ctx.moveTo(sx - hw + dx, yy);
+          ctx.lineTo(sx + hw + dx, yy);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 押した所に落ちる雫
+    ctx.strokeStyle = water;
+    ctx.lineWidth = 1;
+    for (var j = falls.length - 1; j >= 0; j--) {
+      var f = falls[j];
+      var e = (t - f.t0) / .55;
+      var fy = lineY(f.x);
+      if (e >= 1) {
+        pulses.push({ x0: f.x, t0: t });
+        rings.push({ x: f.x, age: 0 });
+        falls.splice(j, 1);
+        continue;
+      }
+      ctx.globalAlpha = .85;
+      ctx.beginPath();
+      ctx.ellipse(f.x, 6 + (fy - 6) * e * e, 2, 2 + 1.6 * e, 0, 0, TAU);
+      ctx.fill();
+    }
+    // 落ちた所の波紋。水面を斜めから見ているので、平たい楕円を 2 つ、少しずらして広げる
+    for (var r = rings.length - 1; r >= 0; r--) {
+      var ring = rings[r];
+      ring.age += dt;
+      var alive = false;
+      for (var m = 0; m < 2; m++) {
+        var e2 = (ring.age - m * .3) / 1.3;
+        if (e2 <= 0) { alive = true; continue; }
+        if (e2 >= 1) continue;
+        alive = true;
+        var rx = 3 + 24 * (1 - Math.pow(1 - e2, 2.4));
+        ctx.globalAlpha = .6 * Math.pow(1 - e2, 1.4);
+        ctx.beginPath();
+        ctx.ellipse(ring.x, level, rx, rx * .22, 0, 0, TAU);
+        ctx.stroke();
+      }
+      if (!alive) rings.splice(r, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // 今の角度から先へ進んで、次に rest と同じ位置に来る角度。太陽は後戻りしない
+  function nextAt(rest) {
+    return rest + Math.ceil((th - rest) / TAU - 1e-6) * TAU;
+  }
+
+  readColors();
+  resize();
+  var dark = isDark();
+  th = dark ? REST_NIGHT : REST_DAY;
+
+  function onTheme() {
+    var d = isDark();
+    if (d === dark) return;
+    dark = d;
+    var to = nextAt(d ? REST_NIGHT : REST_DAY);
+    if (reduced) { th = to; readColors(); draw(0, 0); return; }
+    anim = { from: th, to: to, t0: performance.now() / 1000, dur: 2.4 };
+  }
+  new MutationObserver(onTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', onTheme);
+
+  if (reduced) {
+    // 動きを減らす設定のときは、止まった絵を描くだけにする
+    draw(0, 0);
+    window.addEventListener('resize', function () { resize(); draw(0, 0); });
+    return;
+  }
+
+  // ライトで開いたときは、日が昇ってくる
+  var start = performance.now() / 1000;
+  if (!dark) {
+    th = 0;
+    anim = { from: 0, to: REST_DAY, t0: start + .4, dur: 1.8 };
+  }
+
+  var last = 0, visible = true;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var t = now / 1000;
+    var dt = Math.min(t - last, .05);
+    last = t;
+    if (!visible || document.hidden) return;
+    // テーマを切り替えたら色も替わるよう、ときどき読み直す
+    if (now - colorAt > 300) { readColors(); colorAt = now; }
+    if (anim) {
+      var p = clamp((t - anim.t0) / anim.dur);
+      th = anim.from + (anim.to - anim.from) * ease(p);
+      if (p >= 1) anim = null;
+    }
+    draw(t, dt);
+  }
+  window.addEventListener('resize', resize);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; }).observe(wrap);
+  }
+  // 水面を押すと、その真上から雫が落ちる
+  wrap.addEventListener('click', function (e) {
+    falls.push({ x: e.clientX - cv.getBoundingClientRect().left, t0: performance.now() / 1000 });
+  });
+  requestAnimationFrame(frame);
+})();
+</script>

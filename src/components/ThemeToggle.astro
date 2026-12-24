@@ -2,6 +2,8 @@
 // ライト/ダークの手動切り替えボタン。
 // 選択は localStorage に保存し、<head> 側のインラインスクリプト
 // （src/layouts/Base.astro）が次回訪問時に描画前へ反映する。
+// 切り替えは、押した所から墨がにじむように広がる（main.css の 11.）。
+// View Transitions API の無いブラウザと「動きを減らす」設定では、一瞬で替わる。
 ---
 <button type="button" class="theme-toggle" aria-label="ライト/ダークを切り替える">THEME</button>
 <script is:inline>
@@ -14,10 +16,32 @@
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
 
-  btn.addEventListener('click', function () {
+  function flip() {
     var next = effectiveTheme() === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
     try { localStorage.setItem('theme', next); } catch (e) {}
+  }
+
+  btn.addEventListener('click', function (e) {
+    var root = document.documentElement;
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || !document.startViewTransition) { flip(); return; }
+    // にじみの中心。キーボードで押したときは座標が 0 なので、ボタンの中心を使う
+    var x = e.clientX, y = e.clientY;
+    if (!x && !y) {
+      var b = btn.getBoundingClientRect();
+      x = b.left + b.width / 2;
+      y = b.top + b.height / 2;
+    }
+    // いちばん遠い角まで届く半径。縁の 2 割はぼかしに使うので、そのぶん大きく取る
+    var far = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    root.style.setProperty('--nx', x + 'px');
+    root.style.setProperty('--ny', y + 'px');
+    root.style.setProperty('--nr', Math.ceil(far / .8) + 40 + 'px');
+    root.classList.add('is-nijimi');
+    document.startViewTransition(flip).finished.finally(function () {
+      root.classList.remove('is-nijimi');
+    });
   });
 })();
 </script>

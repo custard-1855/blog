@@ -1,13 +1,17 @@
 ---
 import '../styles/main.css';
 import SiteNav from '../components/SiteNav.astro';
+import Nagisa from '../components/Nagisa.astro';
+import Water from '../components/Water.astro';
 import { SITE_TITLE } from '../lib/site.mjs';
 
 interface Props {
   title: string;
   description?: string;
+  /** false にすると、雨の日でも雨を降らせない（記事のページ用） */
+  rain?: boolean;
 }
-const { title, description } = Astro.props;
+const { title, description, rain = true } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const topHref = [base, ''].join('/').replace(/\/{2,}/g, '/');
 const faviconHref = [base, 'favicon.svg'].join('/').replace(/\/{2,}/g, '/');
@@ -46,16 +50,39 @@ const isTop = currentPath === topHref;
       }
     } catch (e) {}
   </script>
+  {rain && (
+    <script is:inline>
+      // サイトの天気。日本時間の日付から決まり、およそ 5 日に 1 日が雨になる。
+      // 同じ日なら、誰がいつ開いても同じ天気。
+      // 雨の日は html に data-ame を付ける。雨そのものは Water.astro が降らせ、
+      // 太陽は雨の日には出さない（main.css の 11. と TopHero.astro がこの印を見る）。
+      // 描画の前に決めておきたいので、<head> の中で同期的に実行する。
+      (function () {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var day = Math.floor((Date.now() + 9 * 3600 * 1000) / 86400000);
+        var rainy = (Math.imul(day, 2654435761) >>> 0) % 5 === 0;
+        // 確かめるための抜け道。?ame で必ず雨、?hare で必ず晴れ
+        if (/[?&]ame\b/.test(location.search)) rainy = true;
+        if (/[?&]hare\b/.test(location.search)) rainy = false;
+        if (rainy) document.documentElement.setAttribute('data-ame', '');
+      })();
+    </script>
+  )}
 </head>
 <body>
-  <header class="site-title-bar">
-    <p class="site-title">
-      {isTop
-        ? <span aria-current="page">{SITE_TITLE}</span>
-        : <a href={topHref}>{SITE_TITLE}</a>}
-    </p>
-  </header>
+  <!-- トップページだけは、この帯の代わりに大きな表題と水面を置く（TopHero.astro） -->
+  <slot name="header">
+    <header class="site-title-bar">
+      <p class="site-title">
+        {isTop
+          ? <span aria-current="page">{SITE_TITLE}</span>
+          : <a href={topHref}>{SITE_TITLE}</a>}
+        <Nagisa />
+      </p>
+    </header>
+  </slot>
   <slot />
   <SiteNav />
+  <Water />
 </body>
 </html>

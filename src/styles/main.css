@@ -2,15 +2,19 @@
    技術記事のためのデザインシステム
 
    生成り紙にインクブラック。構造は、色・罫・箱ではなく、
-   字の大きさ・太さ・余白・位置で見せる。決まりは次の 5 つ。
+   字の大きさ・太さ・余白・位置で見せる。決まりは次の 6 つ。
 
      - 色は墨と灰だけ。琥珀色は「押せる・今ここ」を示す所にだけ使う
        （リンクの下線、ホバー、フォーカス、選択した範囲）。
+       琥珀色はもうひとつ、太陽にも使う（ファビコンの点と同じもの）。
+       藍色（--water）は水の動きにだけ使い、リンクや見出しには使わない。
      - 罫は表の横罫 3 本と、原稿に書いた区切り線（hr）だけ。箱と地色は
        コードにだけ使う。
      - 等幅はコードにだけ使う。ラベルや番号は本文と同じゴシック。
      - 明朝は表題と章見出しだけ。段の違いは大きさと太さと、上に取る空きで付ける。
      - 縦の余白は本文 1 行ぶん（--line）の倍数で取る。
+     - 動かすのは水と日だけ（汀線・波紋・雨・にじみ・太陽）。水は細い線、太陽は小さな点で描き、
+       「動きを減らす」設定の人には止める。
 
    構成:
      1. トークン（色・字の大きさ）
@@ -23,6 +27,7 @@
      8. コード・注記・表・図
      9. 単一カラムのページ（TOP / WRITING / WORKS / About）
      10. サイトナビ・テーマ切替
+     11. 水と日の動き（汀線・太陽・波紋・雨・テーマ切替のにじみ・トップの日と潮）
    ========================================================== */
 
 /* ---------- 1. トークン ---------- */
@@ -36,6 +41,8 @@
   --accent:     #A2701A;
   --accent-ink: #7C540F;
   --mark:       rgba(214, 158, 30, .30);
+  /* 水の色（藍）。動く水にだけ使う。太陽は --accent（琥珀）で描く */
+  --water:      #416E8C;
   /* コードブロックの地。紙よりわずかに沈めるだけ */
   --code-bg:    #EFEDE5;
 
@@ -101,6 +108,7 @@
     --accent:     #E0A83E;
     --accent-ink: #EFC372;
     --mark:       rgba(224, 168, 62, .22);
+    --water:      #8DB5CE;
     --code-bg:    #1B1E23;
   }
 }
@@ -114,6 +122,7 @@
   --accent:     #E0A83E;
   --accent-ink: #EFC372;
   --mark:       rgba(224, 168, 62, .22);
+  --water:      #8DB5CE;
   --code-bg:    #1B1E23;
 }
 
@@ -793,7 +802,7 @@ strong { font-weight: var(--w-bold); }
   padding-bottom: 1.25rem;
 }
 /* サイト名は TOP への導線も兼ねる。ホバーで色がにじみ、字間がわずかに緩み、
-   下の罫線が伸びて色も変わる（汀に潮が満ちるイメージ。1+2+3+6 案の組み合わせ）。
+   下の汀線が伸びて色も変わる（汀に潮が満ちるイメージ。1+2+3+6 案の組み合わせ）。
    色は accent-ink（他のホバー箇所と同じ、リンク=琥珀色の慣用色）を流用している。 */
 .site-title a {
   color: inherit;
@@ -806,24 +815,7 @@ strong { font-weight: var(--w-bold); }
   color: var(--accent-ink);
   letter-spacing: .06em;
 }
-/* サイト名の下の罫線。.site-title-bar 全幅ではなく、文字の下だけの短い線にする。
-   ホバーで伸びて色も変わる。サイトの中で罫を飾りに使うのはここだけ。 */
-.site-title::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 2.5rem;
-  height: 1px;
-  background: var(--rule);
-  transition: width .35s ease, background-color .3s ease;
-}
-.site-title:has(a:hover)::after,
-.site-title:has(a:focus-visible)::after {
-  width: 5rem;
-  background: var(--accent-ink);
-}
+/* サイト名の下の短い線（汀線）と、その上の小さな太陽は 11. にある。 */
 
 .top-latest .index-list { margin-top: var(--line); }
 .top-more {
@@ -998,6 +990,194 @@ strong { font-weight: var(--w-bold); }
   color: var(--muted);
 }
 
+/* ---------- 11. 水と日の動き ---------- */
+
+/* 動くものはここにまとめる。ファビコンと同じ見立てで、線が渚の水面、琥珀の点が太陽。
+   水は --water（藍）の 1px の線、太陽は --accent（琥珀）の点で描く。
+   JS は components/Water.astro（波紋・雨）、ThemeToggle.astro（にじみ）、
+   TopHero.astro（トップの日と潮）にある。 */
+
+/* 汀線：サイト名の下の短い線。ごくゆっくり波打つ（components/Nagisa.astro）。
+   波長 20px の線を 1 波長ぶん横へ流し、同時に波の高さをゆっくり変える。
+   周期をずらしてあるので、同じ形の繰り返しには見えない。 */
+.nagisa {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  translate: -50% 0;
+  width: 5rem;
+  height: 8px;
+  pointer-events: none;
+}
+.nagisa-line {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% 0;
+  width: 2.5rem;
+  height: 8px;
+  overflow: hidden;
+  color: var(--water);
+  opacity: .8;
+  transition: width .35s ease, color .3s ease, opacity .3s ease;
+}
+.nagisa-line svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  animation: nagisa-drift 6s linear infinite;
+}
+.nagisa-line path {
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transform-box: view-box;
+  transform-origin: 0 4px;
+  animation: nagisa-breathe 7.3s ease-in-out infinite alternate;
+}
+@keyframes nagisa-drift { to { transform: translateX(-20px); } }
+@keyframes nagisa-breathe {
+  from { transform: scaleY(.25); }
+  to   { transform: scaleY(1); }
+}
+/* ホバーで伸びて色も変わる。ここは「押せる」しるしなので琥珀色 */
+.site-title:has(a:hover) .nagisa-line,
+.site-title:has(a:focus-visible) .nagisa-line {
+  width: 5rem;
+  color: var(--accent-ink);
+  opacity: 1;
+}
+
+/* 太陽：汀線の左上に置く小さな点。ファビコンと同じ絵になる。
+   汀線の上に空の窓（.nagisa-sky）を開けてあり、窓の下端が水面。沈むと窓の外へ出て見えなくなる。
+   - ライトでは昇っている。ページを開いたとき、水面から昇ってくる
+   - ダークでは沈んだまま（ライトが昼、ダークが夜）
+   - サイト名にカーソルを載せると沈み、汀線が伸びて琥珀に染まる（日が沈んで潮が満ちる）
+   - 雨が降っているページ（html[data-ame]）では出さない */
+.nagisa-sky {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  translate: -50% 0;
+  width: 5rem;
+  height: 16px;
+  overflow: hidden;
+}
+html[data-ame] .nagisa-sky { display: none; }
+.nagisa-sun {
+  position: absolute;
+  left: calc(50% - 13px);
+  bottom: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: transform .7s cubic-bezier(.5, 0, .7, .4);
+  /* 昇ってくる動き。始まりの形だけを決めて、終わったあとは下の transform に任せる
+     （forwards で止めると、ホバーで沈まなくなる） */
+  animation: nagisa-sunrise 1.4s .4s cubic-bezier(.2, .6, .3, 1) backwards;
+}
+@keyframes nagisa-sunrise {
+  from { transform: translateY(12px); }
+}
+.site-title:has(a:hover) .nagisa-sun,
+.site-title:has(a:focus-visible) .nagisa-sun,
+:root[data-theme="dark"] .nagisa-sun { transform: translateY(12px); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .nagisa-sun { transform: translateY(12px); }
+}
+
+/* 波紋：リンクでもボタンでもない所を押すと広がる（Water.astro が要素を足す） */
+.hamon-click {
+  position: fixed;
+  width: 7rem;
+  height: 7rem;
+  margin: -3.5rem 0 0 -3.5rem;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 5;
+}
+.hamon-click circle {
+  fill: none;
+  stroke: var(--water);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: hamon-click 1.6s cubic-bezier(.15, .6, .3, 1) forwards;
+}
+.hamon-click circle + circle { animation-delay: .28s; }
+@keyframes hamon-click {
+  0%   { opacity: .7; transform: scale(.04); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+/* 雨：本文の後ろに敷くキャンバス。降る日だけ Water.astro が足す */
+.ame {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* テーマ切替：押した所から、墨が水ににじむように替わる。
+   ThemeToggle.astro が --nx / --ny（押した位置）と --nr（広がりきる半径）を入れ、
+   切り替えのあいだだけ html に is-nijimi を付ける。
+   View Transitions API の無いブラウザでは、今までどおり一瞬で替わる。 */
+@property --nijimi {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+html.is-nijimi::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.is-nijimi::view-transition-new(root) {
+  mix-blend-mode: normal;
+  -webkit-mask-image: radial-gradient(circle at var(--nx) var(--ny), #000 0, #000 calc(var(--nijimi) * .8), transparent var(--nijimi));
+  mask-image: radial-gradient(circle at var(--nx) var(--ny), #000 0, #000 calc(var(--nijimi) * .8), transparent var(--nijimi));
+  animation: nijimi .9s cubic-bezier(.3, .1, .3, 1) both;
+}
+@keyframes nijimi {
+  from { --nijimi: 0px; }
+  to   { --nijimi: var(--nr); }
+}
+
+/* トップの表題と、日と潮（components/TopHero.astro）。
+   ほかのページのサイト名の帯の代わりに、大きな表題と、一本の水面と太陽を置く。
+   太陽の動きと水面の上下はキャンバスに描く。ここは枠の寸法だけ。 */
+.top-hero {
+  text-align: center;
+  padding: calc(var(--line) * 3) 1.5rem 0;
+}
+.top-hero-title {
+  font-size: clamp(1.875rem, 1.5rem + 1.6vw, 2.625rem);
+  letter-spacing: .1em;
+  /* 字間のぶん右へ寄って見えるのを戻す */
+  text-indent: .1em;
+  line-height: 1.4;
+  margin: 0;
+}
+/* 水面を描く帯。両端は罫で切らず、薄れて消える */
+.minamo {
+  max-width: 72rem;
+  height: calc(var(--line) * 5);
+  margin: 0 auto;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
+}
+.minamo canvas { display: block; width: 100%; height: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nagisa-line svg,
+  .nagisa-line path,
+  .nagisa-sun { animation: none; }
+  .nagisa-sun { transition: none; }
+}
+
 /* ---------- 印刷 ---------- */
 
 @media print {
@@ -1005,4 +1185,6 @@ strong { font-weight: var(--w-bold); }
   .toc-inline { display: none; }
   .sidenote { display: block; float: none; width: auto; margin: .8rem 0; }
   .site-nav { display: none; }
+  .minamo,
+  .ame { display: none; }
 }

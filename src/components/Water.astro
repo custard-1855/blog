@@ -1,0 +1,115 @@
+---
+// 水の動きのうち、ページ全体にかかるもの。見た目は main.css の 11. にある。
+//   - 波紋: リンクでもボタンでもない所を押すと、そこから広がる
+//   - 雨:   「サイトの天気」が雨の日だけ、本文の後ろに降る
+// 雨の日かどうかは Base.astro の <head> が決めて、html に data-ame を付ける
+// （記事のページは、読むじゃまになるので付けない）。
+---
+<script is:inline>
+(function () {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var root = document.documentElement;
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  /* ---- 波紋 ---- */
+  // リンクやボタン、コード、数式の上では出さない。文字を選んでいる最中にも出さない。
+  var NO_RIPPLE = 'a, button, input, textarea, select, summary, label, pre, code, canvas, .katex';
+  document.addEventListener('click', function (e) {
+    if (e.button !== 0) return;
+    if (e.target.closest && e.target.closest(NO_RIPPLE)) return;
+    var sel = window.getSelection && window.getSelection();
+    if (sel && !sel.isCollapsed) return;
+    var svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', 'hamon-click');
+    svg.setAttribute('viewBox', '-50 -50 100 100');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.left = e.clientX + 'px';
+    svg.style.top = e.clientY + 'px';
+    for (var i = 0; i < 2; i++) {
+      var c = document.createElementNS(SVG, 'circle');
+      c.setAttribute('r', '49');
+      svg.appendChild(c);
+    }
+    document.body.appendChild(svg);
+    setTimeout(function () { svg.remove(); }, 2100);
+  });
+
+  /* ---- 雨 ---- */
+  if (!root.hasAttribute('data-ame')) return;
+
+  var cv = document.createElement('canvas');
+  cv.className = 'ame';
+  cv.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(cv);
+  var ctx = cv.getContext('2d');
+  var drops = [], rings = [];
+  var last = performance.now(), acc = 0, color = '', colorAt = 0;
+  var SLANT = .1; // 右上から左下へ、わずかに傾けて落とす
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = window.innerWidth * dpr;
+    cv.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min((now - last) / 1000, .05);
+    last = now;
+    if (document.hidden) return;
+    // テーマを切り替えたら色も替わるよう、ときどき読み直す
+    if (now - colorAt > 500) {
+      color = getComputedStyle(root).getPropertyValue('--water').trim() || '#416E8C';
+      colorAt = now;
+    }
+    var W = window.innerWidth, H = window.innerHeight;
+
+    acc += 20 * (W / 1440) * dt;
+    while (acc >= 1) {
+      acc -= 1;
+      // z は奥行き。手前（1 に近い）ほど濃く、長く、速い
+      drops.push({ x: Math.random() * W * 1.08, y: -30, ly: H * (.1 + Math.random() * .92), z: .45 + Math.random() * .55 });
+    }
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.lineCap = 'round';
+
+    for (var i = drops.length - 1; i >= 0; i--) {
+      var d = drops[i];
+      d.y += (700 + 600 * d.z) * dt;
+      if (d.y >= d.ly) {
+        rings.push({ x: d.x, y: d.ly, z: d.z, age: 0 });
+        drops.splice(i, 1);
+        continue;
+      }
+      var len = 12 + 18 * d.z;
+      var x = d.x + (d.ly - d.y) * SLANT;
+      ctx.globalAlpha = .1 + .22 * d.z;
+      ctx.beginPath();
+      ctx.moveTo(x, d.y);
+      ctx.lineTo(x + len * SLANT, d.y - len);
+      ctx.stroke();
+    }
+
+    // 着いた所の波紋。斜めから見ているので平たい楕円
+    for (var j = rings.length - 1; j >= 0; j--) {
+      var r = rings[j];
+      r.age += dt;
+      var e = r.age / .85;
+      if (e >= 1) { rings.splice(j, 1); continue; }
+      var rx = 2 + (8 + 14 * r.z) * (1 - Math.pow(1 - e, 2.4));
+      ctx.globalAlpha = (.12 + .3 * r.z) * (1 - e);
+      ctx.beginPath();
+      ctx.ellipse(r.x, r.y, rx, rx * .3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  requestAnimationFrame(frame);
+})();
+</script>

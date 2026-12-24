@@ -1,0 +1,16 @@
+---
+// サイト名の下の短い線（汀線）と、その左上の小さな太陽。ファビコンと同じ絵になる。
+// 線はごくゆっくり波打つ。太陽はライトで昇り、ダークとホバーで沈む。
+// 見た目と動きは main.css の 11. にある。飾りなので、読み上げからは外す。
+
+// 半波 10px（波長 20px）を 16 個つないだ線。1 波長ぶん横へ流す動きを繰り返すので、切れ目が出ない。
+const HALF = 10;
+const AMP = 3; // 2 次ベジェの制御点の高さ。線の山は、この半分の 1.5px になる
+const wave = `M0 4 q ${HALF / 2} ${-AMP} ${HALF} 0` + ` t ${HALF} 0`.repeat(15);
+---
+<span class="nagisa" aria-hidden="true">
+  <span class="nagisa-line">
+    <svg width="160" height="8" viewBox="0 0 160 8"><path d={wave} /></svg>
+  </span>
+  <span class="nagisa-sky"><i class="nagisa-sun"></i></span>
+</span>
