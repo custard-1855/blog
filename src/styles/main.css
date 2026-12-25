@@ -6,15 +6,16 @@
 
      - 色は墨と灰だけ。琥珀色は「押せる・今ここ」を示す所にだけ使う
        （リンクの下線、ホバー、フォーカス、選択した範囲）。
-       琥珀色はもうひとつ、太陽にも使う（ファビコンの点と同じもの）。
+       琥珀色はもうひとつ、太陽と、水に沈めた金の粉にも使う（太陽はファビコンの点と同じもの）。
        藍色（--water）は水の動きにだけ使い、リンクや見出しには使わない。
      - 罫は表の横罫 3 本と、原稿に書いた区切り線（hr）だけ。箱と地色は
        コードにだけ使う。
      - 等幅はコードにだけ使う。ラベルや番号は本文と同じゴシック。
      - 明朝は表題と章見出しだけ。段の違いは大きさと太さと、上に取る空きで付ける。
      - 縦の余白は本文 1 行ぶん（--line）の倍数で取る。
-     - 動かすのは水と日だけ（汀線・波紋・雨・にじみ・太陽）。水は細い線、太陽は小さな点で描き、
-       「動きを減らす」設定の人には止める。
+     - 動かすのは水と日と、その陰だけ（汀線・波紋・雨・にじみ・太陽・金の粉・隅の闇）。
+       水は細い線、太陽は小さな点で描く。陰はさりげなく、トップページにだけ置く
+       （記事は文字に集中してもらう）。「動きを減らす」設定の人には止める。
 
    構成:
      1. トークン（色・字の大きさ）
@@ -1010,7 +1011,7 @@ strong { font-weight: var(--w-bold); }
 /* 動くものはここにまとめる。ファビコンと同じ見立てで、線が渚の水面、琥珀の点が太陽。
    水は --water（藍）の 1px の線、太陽は --accent（琥珀）の点で描く。
    JS は components/Water.astro（波紋・雨）、ThemeToggle.astro（にじみ）、
-   TopHero.astro（トップの日と潮）にある。 */
+   TopHero.astro（トップの日と潮・金の粉）、Sumi.astro（トップの隅の闇）にある。 */
 
 /* 汀線：サイト名の下の短い線。ごくゆっくり波打つ（components/Nagisa.astro）。
    波長 20px の線を 1 波長ぶん横へ流し、同時に波の高さをゆっくり変える。
@@ -1186,10 +1187,31 @@ html.is-nijimi::view-transition-new(root) {
 }
 .minamo canvas { display: block; width: 100%; height: 100%; }
 
+/* 隅の闇：本文の後ろに敷く陰。燭台の火のように、濃さがわずかに揺れる（components/Sumi.astro） */
+.sumi {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  animation: sumi 13s ease-in-out infinite;
+}
+@keyframes sumi {
+  0%, 100% { opacity: 1; }
+  17% { opacity: .9; }
+  31% { opacity: .97; }
+  38% { opacity: .84; }
+  55% { opacity: .95; }
+  72% { opacity: .86; }
+  86% { opacity: .96; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nagisa-line svg,
   .nagisa-line path,
-  .nagisa-sun { animation: none; }
+  .nagisa-sun,
+  .sumi { animation: none; }
   .nagisa-sun { transition: none; }
 }
 
@@ -1201,5 +1223,6 @@ html.is-nijimi::view-transition-new(root) {
   .sidenote { display: block; float: none; width: auto; margin: .8rem 0; }
   .site-nav { display: none; }
   .minamo,
+  .sumi,
   .ame { display: none; }
 }

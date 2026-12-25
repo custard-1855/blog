@@ -1,0 +1,46 @@
+---
+// 隅の闇。トップページの四隅に、ごく薄く陰を溜める（『陰翳礼讃』の床の間の闇が下敷き）。
+// 記事は文字に集中してもらいたいので、トップにだけ置く（TopHero.astro から呼ぶ）。
+// 絵は 1 度だけ描き、燭台の火のような揺れは CSS の不透明度で付ける（main.css の 11.）。
+// CSS のグラデーションだと暗い地で濃さの段が見えるので、端数を乱数で散らして描く。
+---
+<canvas class="sumi" aria-hidden="true"></canvas>
+
+<script is:inline>
+(function () {
+  var cv = document.querySelector('.sumi');
+  var ctx = cv.getContext('2d');
+  var root = document.documentElement;
+  var scheme = window.matchMedia('(prefers-color-scheme: dark)');
+  var S = 2;  // 半分の大きさで描いて引き伸ばす
+
+  function isDark() {
+    var a = root.getAttribute('data-theme');
+    if (a === 'light' || a === 'dark') return a === 'dark';
+    return scheme.matches;
+  }
+  function paint() {
+    var w = cv.width = Math.ceil(window.innerWidth / S);
+    var h = cv.height = Math.ceil(window.innerHeight / S);
+    var rgb = isDark() ? [0, 0, 0] : [74, 58, 40];
+    var max = (isDark() ? .62 : .17) * 255;
+    var im = ctx.createImageData(w, h), d = im.data;
+    for (var y = 0, n = 0; y < h; y++) {
+      for (var x = 0; x < w; x++, n += 4) {
+        // 明かりは中央よりやや右上。そこから遠い隅ほど濃い
+        var dx = (x / w - .56) / .62, dy = (y / h - .36) / .74;
+        var v = Math.max(0, Math.min(1, (Math.sqrt(dx * dx + dy * dy) - .55) / .95));
+        if (v === 0) continue;
+        d[n] = rgb[0]; d[n + 1] = rgb[1]; d[n + 2] = rgb[2];
+        d[n + 3] = v * v * (3 - 2 * v) * max + Math.random() - .5;
+      }
+    }
+    ctx.putImageData(im, 0, 0);
+  }
+
+  paint();
+  window.addEventListener('resize', paint);
+  scheme.addEventListener('change', paint);
+  new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+</script>
